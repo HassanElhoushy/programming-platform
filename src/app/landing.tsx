@@ -89,8 +89,8 @@ export function Landing() {
       <main className="relative z-10 mx-auto w-full max-w-5xl px-5 pb-16 pt-12">
         <section id="teacher">
           <h2 className="text-lg font-semibold text-ink">أنا مين؟</h2>
-          <Reveal className="mt-4 grid items-end bg-transparent sm:grid-cols-[minmax(0,1fr)_340px]">
-            <div className="flex flex-col justify-center bg-transparent py-8 sm:py-12 sm:pe-10">
+          <Reveal className="card mt-4 grid overflow-hidden bg-white/90 sm:grid-cols-[minmax(0,1fr)_340px]">
+            <div className="flex flex-col justify-center px-6 py-8 sm:px-10 sm:py-12">
               <p className="text-2xl font-semibold tracking-tight text-ink sm:text-4xl">حسن الحوشي</p>
               <p className="mt-3 text-sm font-medium text-accent sm:text-base">
                 مهندس برمجيات، ومدرّب سابق في Udacity
@@ -100,22 +100,38 @@ export function Landing() {
                 المسارين العربي واللغات. الشرح والتدريب والامتحان، ومتابعة شخصية من
                 المدرّس نفسه.
               </p>
-              <a
-                href="https://www.linkedin.com/in/hassanelhoushy/"
-                target="_blank"
-                rel="noreferrer"
-                className="btn btn-secondary mt-6 w-fit"
-              >
-                <svg viewBox="0 0 24 24" aria-hidden className="size-4">
-                  <path
-                    fill="currentColor"
-                    d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.23 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.46c.98 0 1.77-.77 1.77-1.73V1.73C24 .77 23.21 0 22.23 0z"
-                  />
-                </svg>
-                لينكدإن
-              </a>
+              <div className="mt-6 flex w-fit flex-col gap-2">
+                <a
+                  href="https://www.linkedin.com/in/hassanelhoushy/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn btn-secondary"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden className="size-4">
+                    <path
+                      fill="currentColor"
+                      d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.23 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.46c.98 0 1.77-.77 1.77-1.73V1.73C24 .77 23.21 0 22.23 0z"
+                    />
+                  </svg>
+                  لينكدإن
+                </a>
+                <a
+                  href="https://www.youtube.com/@EngHassanElhoushy"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn btn-secondary"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden className="size-4">
+                    <path
+                      fill="currentColor"
+                      d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.6 31.6 0 0 0 0 12a31.6 31.6 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.6 31.6 0 0 0 24 12a31.6 31.6 0 0 0-.5-5.8zM9.75 15.57V8.43L15.84 12l-6.09 3.57z"
+                    />
+                  </svg>
+                  يوتيوب
+                </a>
+              </div>
             </div>
-            <div className="flex items-end justify-center bg-transparent max-sm:order-first">
+            <div className="flex items-end justify-center bg-transparent max-sm:order-first sm:border-s-[0.5px] sm:border-line">
               <Image
                 src="/hassan.png"
                 alt="حسن الحوشي"
