@@ -23,8 +23,7 @@ const FACTS = [
 const OFFER: {
   icon: typeof FileText;
   title: string;
-  body?: string;
-  lines?: { name: string; text: string }[];
+  body: string;
   href?: string;
 }[] = [
   {
@@ -41,11 +40,7 @@ const OFFER: {
   {
     icon: ClipboardCheck,
     title: "تدريبات وامتحانات وبنك أسئلة",
-    lines: [
-      { name: "تدريبات", text: "أسئلة كتاب المدرسة." },
-      { name: "امتحانات", text: "مستوى أعلى، عشان تقيس فهمك." },
-      { name: "بنك أسئلة", text: "أسئلة إضافية بمستويات مختلفة، والتصحيح فوري." },
-    ],
+    body: "التدريب أسئلة كتاب المدرسة. الامتحان أسئلة بمستوى أعلى، عشان تقيس فهمك. البنك أسئلة إضافية بمستويات مختلفة، والتصحيح فوري.",
   },
   {
     icon: PenLine,
@@ -181,17 +176,7 @@ export function Landing() {
                     <item.icon className="size-4 text-ink-2" strokeWidth={1.5} />
                   </span>
                   <p className="mt-4 text-sm font-medium text-ink">{item.title}</p>
-                  {item.lines ? (
-                    <ul className="mt-3 flex flex-col gap-2">
-                      {item.lines.map((line) => (
-                        <li key={line.name} className="text-sm leading-relaxed text-ink-2">
-                          <span className="font-medium text-ink">{line.name}.</span> {line.text}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="mt-1 text-sm leading-relaxed text-ink-2">{item.body}</p>
-                  )}
+                  <p className="mt-1 text-sm leading-relaxed text-ink-2">{item.body}</p>
                 </>
               );
               return (
