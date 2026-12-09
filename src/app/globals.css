@@ -261,9 +261,38 @@
 .ask-pop {
   animation: ask-pop 180ms ease-out;
 }
+/* شريط «بقدملك ايه؟»: يعدّي بعرض الصفحة. النص بيتحرك شمال، فالكروت تدخل من اليمين. */
+@keyframes offer-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.offer-window {
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  overflow: hidden;
+}
+.offer-marquee {
+  animation: offer-marquee 36s linear infinite;
+}
+.offer-window:hover .offer-marquee,
+.offer-window:focus-within .offer-marquee {
+  animation-play-state: paused;
+}
 @media (prefers-reduced-motion: reduce) {
   .guide-float,
-  .ask-pop {
+  .ask-pop,
+  .offer-marquee {
     animation: none;
+  }
+  .offer-window {
+    overflow-x: auto;
+  }
+  .offer-marquee [data-offer-copy] {
+    display: none;
   }
 }
