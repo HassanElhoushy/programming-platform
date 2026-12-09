@@ -161,7 +161,7 @@ export function StartSteps({ steps }: { steps: string[] }) {
     setTop(beside);
     setActive(next);
     if (next === steps.length - 1) {
-      const card = box.closest("section")?.nextElementSibling?.querySelector<HTMLElement>(".card");
+      const card = box.closest("section")?.querySelector<HTMLElement>("[data-track]");
       settleTimer.current = window.setTimeout(() => {
         if (card) {
           const boxTop = box.getBoundingClientRect().top;

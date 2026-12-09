@@ -1,10 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ClipboardCheck, FileText, MessageCircle, PenLine, Play, Video } from "lucide-react";
 
 import { LogoWordmark } from "@/components/logo";
 
 import { LandingField } from "./landing-field";
+import { OfferStrip } from "./landing-offer";
 import { Reveal } from "./landing-reveal";
 import { StartSteps } from "./landing-steps";
 
@@ -18,45 +18,6 @@ const FACTS = [
   { value: "23", label: "درس" },
   { value: "59", label: "تدريب وامتحان" },
   { value: "1905", label: "سؤال" },
-];
-
-const OFFER: {
-  icon: typeof FileText;
-  title: string;
-  body: string;
-  href?: string;
-}[] = [
-  {
-    icon: FileText,
-    title: "شرح الدرس",
-    body: "ملف شرح مفصل لكل درس، على المنصة.",
-  },
-  {
-    icon: Play,
-    title: "فيديو الدرس",
-    body: "شرح كل درس على قناة اليوتيوب.",
-    href: "https://www.youtube.com/@EngHassanElhoushy",
-  },
-  {
-    icon: ClipboardCheck,
-    title: "تدريبات وامتحانات وبنك أسئلة",
-    body: "التدريب أسئلة كتاب المدرسة. الامتحان أسئلة بمستوى أعلى، عشان تقيس فهمك. البنك أسئلة إضافية بمستويات مختلفة، والتصحيح فوري.",
-  },
-  {
-    icon: PenLine,
-    title: "تصحيح المقالي",
-    body: "المقالي يراجعه المدرّس بنفسه، ويكتب لك ملاحظته على إجابتك.",
-  },
-  {
-    icon: Video,
-    title: "حصة لايف أسبوعية",
-    body: "المدرّس بيشرح الدرس كامل، ويتابع مستواك، ويديك فيدباك على أدائك.",
-  },
-  {
-    icon: MessageCircle,
-    title: "واتساب",
-    body: "بتكلّم المدرّس في أي وقت، وهو بيرد عليك ويفضل متابعك.",
-  },
 ];
 
 const STEPS = [
@@ -166,50 +127,15 @@ export function Landing() {
           </Reveal>
         </section>
 
-        <section className="mt-16">
-          <h2 className="text-lg font-semibold text-ink">بقدملك ايه؟</h2>
-          <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-            {OFFER.map((item, i) => {
-              const body = (
-                <>
-                  <span className="flex size-9 items-center justify-center rounded-[6px] border-[0.5px] border-line">
-                    <item.icon className="size-4 text-ink-2" strokeWidth={1.5} />
-                  </span>
-                  <p className="mt-4 text-sm font-medium text-ink">{item.title}</p>
-                  <p className="mt-1 text-sm leading-relaxed text-ink-2">{item.body}</p>
-                </>
-              );
-              return (
-                <Reveal key={item.title} as="li" delay={i * 70} className="h-full">
-                  {item.href ? (
-                    <a
-                      href={item.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="card card-hover block h-full p-5"
-                    >
-                      {body}
-                    </a>
-                  ) : (
-                    <div className="card card-hover h-full p-5">{body}</div>
-                  )}
-                </Reveal>
-              );
-            })}
-          </ul>
-        </section>
+        <OfferStrip />
 
         <section className="mt-16">
           <h2 className="text-xl font-semibold text-ink">إزاي تبدأ</h2>
           <StartSteps steps={STEPS} />
-        </section>
-
-        <section className="mt-16">
-          <h2 className="text-lg font-semibold text-ink">عربي، أو لغات</h2>
-          <p className="mt-2 max-w-lg text-sm leading-relaxed text-ink-2">
-            بتختار المسار وأنت بتعمل الحساب. كل طالب يشوف محتوى مساره بس.
+          <p className="mt-6 max-w-xl text-sm leading-relaxed text-ink-2 lg:me-52">
+            بتختار المسار وأنت بتعمل الحساب.
           </p>
-          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+          <div data-track className="mt-4 grid gap-2 sm:grid-cols-2">
             <article className="card p-5" dir="rtl">
               <h3 className="text-sm font-semibold text-ink">عربي</h3>
               <p className="mt-1 text-sm leading-relaxed text-ink-2">المنصة بالعربي، ومن اليمين للشمال.</p>
@@ -235,18 +161,14 @@ export function Landing() {
               </div>
             </article>
           </div>
-        </section>
-
-        <section className="mt-20 text-center">
-          <h2 className="text-2xl font-semibold text-ink">جاهز تبدأ معانا؟</h2>
-          <div className="mt-6">
+          <div className="mt-8">
             <Link href="/signup" className="btn btn-primary">
               انشئ حساب جديد
             </Link>
+            <p className="mt-4 text-xs leading-relaxed text-ink-3">
+              بعد التسجيل، المدرّس بيراجع الحساب ويفتح لك المحتوى.
+            </p>
           </div>
-          <p className="mt-4 text-xs leading-relaxed text-ink-3">
-            بعد التسجيل، المدرّس بيراجع الحساب ويفتح لك المحتوى.
-          </p>
         </section>
       </main>
 
