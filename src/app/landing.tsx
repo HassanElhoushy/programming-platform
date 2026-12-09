@@ -122,8 +122,34 @@ export function Landing() {
         </div>
       </div>
 
-      <main className="relative z-10 mx-auto w-full max-w-5xl px-5 pb-16 pt-16">
-        <section>
+      <main className="relative z-10 mx-auto w-full max-w-5xl px-5 pb-16 pt-12">
+        <section id="teacher">
+          <Reveal className="card grid items-center gap-6 p-5 sm:grid-cols-[minmax(0,1fr)_240px] sm:gap-10 sm:p-8">
+            <div className="min-w-0">
+              <p className="text-xs text-ink-3">المدرّس</p>
+              <h2 className="mt-2 text-2xl font-semibold text-ink sm:text-3xl">حسن الحوشي</h2>
+              <p className="mt-2 text-sm font-medium text-accent">
+                مهندس برمجيات · مدرّب سابق في Udacity
+              </p>
+              <p className="mt-4 max-w-xl text-sm leading-relaxed text-ink-2 sm:text-base">
+                خريج Computer Science، وأسّس منصة البرمجة لشرح مادة البرمجة والذكاء
+                الاصطناعي لطلاب البكالوريا. خبرة عملية في تعليم البرمجة، ومتابعة شخصية
+                لكل طالب.
+              </p>
+            </div>
+            <span className="relative mx-auto aspect-[4/5] w-44 overflow-hidden rounded-[10px] max-sm:order-first sm:w-full">
+              <Image
+                src="/hassan.jpg"
+                alt="حسن الحوشي"
+                width={1024}
+                height={1024}
+                className="absolute inset-0 h-full w-full scale-[1.7] object-cover object-[center_20%]"
+              />
+            </span>
+          </Reveal>
+        </section>
+
+        <section className="mt-16">
           <h2 className="text-lg font-semibold text-ink">جوه المنصة</h2>
           <ul className="mt-4 grid gap-2 sm:grid-cols-2">
             {INSIDE.map((item, i) => (
@@ -151,29 +177,6 @@ export function Landing() {
               </Reveal>
             ))}
           </ul>
-        </section>
-
-        <section id="teacher" className="mt-16">
-          <h2 className="text-lg font-semibold text-ink">المدرّس</h2>
-          <Reveal className="card mt-4 flex items-center gap-4 p-4 sm:gap-6 sm:p-5">
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-ink">حسن الحوشي</p>
-              <p className="mt-1 text-sm leading-relaxed text-ink-2">
-                مهندس برمجيات وخريج Computer Science، ومدرّب سابق في Udacity.
-                أسّس منصة البرمجة لشرح مادة البرمجة والذكاء الاصطناعي لطلاب البكالوريا،
-                بمتابعة شخصية وخبرة عملية في تعليم البرمجة.
-              </p>
-            </div>
-            <span className="relative size-24 shrink-0 overflow-hidden rounded-[10px] sm:size-28">
-              <Image
-                src="/hassan.jpg"
-                alt="حسن الحوشي"
-                width={1024}
-                height={1024}
-                className="absolute inset-0 h-full w-full scale-[1.65] object-cover object-[center_22%]"
-              />
-            </span>
-          </Reveal>
         </section>
 
         <section className="mt-16">
