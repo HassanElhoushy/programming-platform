@@ -124,28 +124,46 @@ export function Landing() {
 
       <main className="relative z-10 mx-auto w-full max-w-5xl px-5 pb-16 pt-12">
         <section id="teacher">
-          <Reveal className="card grid items-center gap-6 p-5 sm:grid-cols-[minmax(0,1fr)_240px] sm:gap-10 sm:p-8">
-            <div className="min-w-0">
+          <Reveal className="card grid overflow-hidden sm:grid-cols-[minmax(0,1fr)_300px]">
+            <div className="flex flex-col justify-center px-6 py-7 sm:px-10 sm:py-10">
               <p className="text-xs text-ink-3">المدرّس</p>
-              <h2 className="mt-2 text-2xl font-semibold text-ink sm:text-3xl">حسن الحوشي</h2>
+              <h2 className="mt-2 text-3xl font-semibold tracking-tight text-ink">حسن الحوشي</h2>
               <p className="mt-2 text-sm font-medium text-accent">
-                مهندس برمجيات · مدرّب سابق في Udacity
+                مهندس برمجيات · مؤسّس منصة البرمجة
               </p>
-              <p className="mt-4 max-w-xl text-sm leading-relaxed text-ink-2 sm:text-base">
-                خريج Computer Science، وأسّس منصة البرمجة لشرح مادة البرمجة والذكاء
-                الاصطناعي لطلاب البكالوريا. خبرة عملية في تعليم البرمجة، ومتابعة شخصية
-                لكل طالب.
+              <p className="mt-5 max-w-xl text-sm leading-relaxed text-ink-2 sm:text-base">
+                خريج Computer Science، ومدرّب سابق في Udacity. اشتغل مع جهات عالمية في
+                تعليم البرمجة، وبيتابع أحدث طرق التعليم عشان الشرح يفضل دقيق، والطالب
+                يعرف مستواه الحقيقي.
               </p>
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-2 sm:text-base">
+                المنصة لطلبة البكالوريا المصرية، في المسارين العربي واللغات. الشرح،
+                والتدريب، والامتحان، والمتابعة الشخصية، كل ده في مكان واحد.
+              </p>
+              <a
+                href="https://www.linkedin.com/in/hassanelhoushy/"
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-secondary mt-6 w-fit"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden className="size-4">
+                  <path
+                    fill="currentColor"
+                    d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.23 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.46c.98 0 1.77-.77 1.77-1.73V1.73C24 .77 23.21 0 22.23 0z"
+                  />
+                </svg>
+                لينكدإن
+              </a>
             </div>
-            <span className="relative mx-auto aspect-[4/5] w-44 overflow-hidden rounded-[10px] max-sm:order-first sm:w-full">
+            <div className="flex items-center justify-center bg-page max-sm:order-first sm:border-s-[0.5px] sm:border-line">
               <Image
                 src="/hassan.jpg"
                 alt="حسن الحوشي"
                 width={1024}
                 height={1024}
-                className="absolute inset-0 h-full w-full scale-[1.7] object-cover object-[center_20%]"
+                className="h-auto w-full max-w-xs object-contain sm:max-w-none"
               />
-            </span>
+            </div>
           </Reveal>
         </section>
 
