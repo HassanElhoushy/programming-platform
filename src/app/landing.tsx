@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ClipboardCheck, FileText, Layers, MessageCircle, PenLine, Video } from "lucide-react";
 
@@ -150,6 +151,29 @@ export function Landing() {
               </Reveal>
             ))}
           </ul>
+        </section>
+
+        <section id="teacher" className="mt-16">
+          <h2 className="text-lg font-semibold text-ink">المدرّس</h2>
+          <Reveal className="card mt-4 flex items-center gap-4 p-4 sm:gap-6 sm:p-5">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-ink">حسن الحوشي</p>
+              <p className="mt-1 text-sm leading-relaxed text-ink-2">
+                مهندس برمجيات وخريج Computer Science، ومدرّب سابق في Udacity.
+                أسّس منصة البرمجة لشرح مادة البرمجة والذكاء الاصطناعي لطلاب البكالوريا،
+                بمتابعة شخصية وخبرة عملية في تعليم البرمجة.
+              </p>
+            </div>
+            <span className="relative size-24 shrink-0 overflow-hidden rounded-[10px] sm:size-28">
+              <Image
+                src="/hassan.jpg"
+                alt="حسن الحوشي"
+                width={1024}
+                height={1024}
+                className="absolute inset-0 h-full w-full scale-[1.65] object-cover object-[center_22%]"
+              />
+            </span>
+          </Reveal>
         </section>
 
         <section className="mt-16">
