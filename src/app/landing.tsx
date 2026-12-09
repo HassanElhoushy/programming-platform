@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ClipboardCheck, FileText, Layers, MessageCircle, PenLine, Play, Video } from "lucide-react";
+import { ClipboardCheck, FileText, MessageCircle, PenLine, Play, Video } from "lucide-react";
 
 import { LogoWordmark } from "@/components/logo";
 
@@ -39,13 +39,8 @@ const OFFER: {
   },
   {
     icon: ClipboardCheck,
-    title: "تدريب وامتحان",
-    body: "التدريب أسئلة كتاب المدرسة. الامتحان أسئلة بمستوى أعلى، عشان تقيس فهمك.",
-  },
-  {
-    icon: Layers,
-    title: "بنك الأسئلة",
-    body: "أسئلة إضافية بمستويات مختلفة، والتصحيح فوري.",
+    title: "تدريب وبنك",
+    body: "التدريب أسئلة كتاب المدرسة، والامتحان بمستوى أعلى عشان تقيس فهمك. البنك أسئلة إضافية بمستويات مختلفة، والتصحيح فوري.",
   },
   {
     icon: PenLine,
