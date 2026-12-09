@@ -124,21 +124,17 @@ export function Landing() {
 
       <main className="relative z-10 mx-auto w-full max-w-5xl px-5 pb-16 pt-12">
         <section id="teacher">
-          <Reveal className="card grid overflow-hidden sm:grid-cols-[minmax(0,1fr)_300px]">
-            <div className="flex flex-col justify-center px-6 py-7 sm:px-10 sm:py-10">
-              <p className="text-xs text-ink-3">المدرّس</p>
-              <h2 className="mt-2 text-3xl font-semibold tracking-tight text-ink">حسن الحوشي</h2>
-              <p className="mt-2 text-sm font-medium text-accent">
-                مهندس برمجيات · مؤسّس منصة البرمجة
+          <h2 className="text-lg font-semibold text-ink">أنا مين؟</h2>
+          <Reveal className="card mt-4 grid overflow-hidden sm:grid-cols-[minmax(0,1fr)_340px]">
+            <div className="flex flex-col justify-center px-6 py-8 sm:px-10 sm:py-12">
+              <p className="text-2xl font-semibold tracking-tight text-ink sm:text-4xl">حسن الحوشي</p>
+              <p className="mt-3 text-sm font-medium text-accent sm:text-base">
+                مهندس برمجيات، ومدرّب سابق في Udacity
               </p>
               <p className="mt-5 max-w-xl text-sm leading-relaxed text-ink-2 sm:text-base">
-                خريج Computer Science، ومدرّب سابق في Udacity. اشتغل مع جهات عالمية في
-                تعليم البرمجة، وبيتابع أحدث طرق التعليم عشان الشرح يفضل دقيق، والطالب
-                يعرف مستواه الحقيقي.
-              </p>
-              <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-2 sm:text-base">
-                المنصة لطلبة البكالوريا المصرية، في المسارين العربي واللغات. الشرح،
-                والتدريب، والامتحان، والمتابعة الشخصية، كل ده في مكان واحد.
+                خريج Computer Science، وأسّس منصة البرمجة لطلبة البكالوريا المصرية في
+                المسارين العربي واللغات. الشرح والتدريب والامتحان، ومتابعة شخصية من
+                المدرّس نفسه.
               </p>
               <a
                 href="https://www.linkedin.com/in/hassanelhoushy/"
@@ -155,13 +151,13 @@ export function Landing() {
                 لينكدإن
               </a>
             </div>
-            <div className="flex items-center justify-center bg-page max-sm:order-first sm:border-s-[0.5px] sm:border-line">
+            <div className="flex items-end justify-center bg-page max-sm:order-first sm:border-s-[0.5px] sm:border-line">
               <Image
                 src="/hassan.jpg"
                 alt="حسن الحوشي"
                 width={1024}
                 height={1024}
-                className="h-auto w-full max-w-xs object-contain sm:max-w-none"
+                className="h-auto w-full object-contain"
               />
             </div>
           </Reveal>
