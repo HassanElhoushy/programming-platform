@@ -89,8 +89,8 @@ export function Landing() {
       <main className="relative z-10 mx-auto w-full max-w-5xl px-5 pb-16 pt-12">
         <section id="teacher">
           <h2 className="text-lg font-semibold text-ink">أنا مين؟</h2>
-          <Reveal className="card mt-4 grid overflow-hidden sm:grid-cols-[minmax(0,1fr)_340px]">
-            <div className="flex flex-col justify-center px-6 py-8 sm:px-10 sm:py-12">
+          <Reveal className="mt-4 grid items-end bg-transparent sm:grid-cols-[minmax(0,1fr)_340px]">
+            <div className="flex flex-col justify-center bg-transparent py-8 sm:py-12 sm:pe-10">
               <p className="text-2xl font-semibold tracking-tight text-ink sm:text-4xl">حسن الحوشي</p>
               <p className="mt-3 text-sm font-medium text-accent sm:text-base">
                 مهندس برمجيات، ومدرّب سابق في Udacity
@@ -115,13 +115,13 @@ export function Landing() {
                 لينكدإن
               </a>
             </div>
-            <div className="flex items-end justify-center bg-page max-sm:order-first sm:border-s-[0.5px] sm:border-line">
+            <div className="flex items-end justify-center bg-transparent max-sm:order-first">
               <Image
-                src="/hassan.jpg"
+                src="/hassan.png"
                 alt="حسن الحوشي"
                 width={1024}
                 height={1024}
-                className="h-auto w-full object-contain"
+                className="h-auto w-full bg-transparent object-contain"
               />
             </div>
           </Reveal>
