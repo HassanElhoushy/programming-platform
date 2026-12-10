@@ -6,7 +6,7 @@ import { LogoWordmark } from "@/components/logo";
 import { LandingField } from "./landing-field";
 import { OfferGrid } from "./landing-offer";
 import { Reveal } from "./landing-reveal";
-import { StartSteps } from "./landing-steps";
+import { TrackPreview } from "./landing-tracks";
 
 /**
  * أرقام مسار واحد، مش مجموع العربي واللغات. كل طالب يشوف مسارًا واحدًا.
@@ -86,21 +86,25 @@ export function Landing() {
         </div>
       </div>
 
-      <main className="relative z-10 mx-auto w-full max-w-5xl px-5 pb-16 pt-12">
-        <section id="teacher">
-          <h2 className="text-lg font-semibold text-ink">أنا مين؟</h2>
-          <Reveal className="card mt-4 grid overflow-hidden bg-white/90 sm:grid-cols-[minmax(0,1fr)_340px]">
-            <div className="flex flex-col justify-center px-6 py-8 sm:px-10 sm:py-12">
-              <p className="text-2xl font-semibold tracking-tight text-ink sm:text-4xl">حسن الحوشي</p>
-              <p className="mt-3 text-sm font-medium text-accent sm:text-base">
-                مهندس برمجيات، ومدرّب سابق في Udacity
-              </p>
+      <main className="relative z-10 mx-auto w-full max-w-5xl px-5">
+        <section id="teacher" className="py-20">
+          <h2 className="text-2xl font-semibold tracking-tight text-ink">أنا مين؟</h2>
+          <Reveal className="mt-8 grid items-center gap-8 md:grid-cols-[minmax(0,1fr)_320px]">
+            <div>
+              <p className="text-3xl font-semibold tracking-tight text-ink sm:text-4xl">حسن الحوشي</p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">مهندس برمجيات</span>
+                <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
+                  مدرب سابق في Udacity
+                </span>
+                <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">Computer Science</span>
+              </div>
               <p className="mt-5 max-w-xl text-sm leading-relaxed text-ink-2 sm:text-base">
                 خريج Computer Science، وأسّس منصة البرمجة لطلبة البكالوريا المصرية في
                 المسارين العربي واللغات. الشرح والتدريب والامتحان، ومتابعة شخصية من
                 المدرّس نفسه.
               </p>
-              <div className="mt-6 flex w-fit flex-col gap-2">
+              <div className="mt-6 flex flex-row flex-wrap gap-3">
                 <a
                   href="https://www.linkedin.com/in/hassanelhoushy/"
                   target="_blank"
@@ -131,13 +135,13 @@ export function Landing() {
                 </a>
               </div>
             </div>
-            <div className="flex items-end justify-center bg-transparent max-sm:order-first sm:border-s-[0.5px] sm:border-line">
+            <div className="flex items-end justify-center overflow-hidden rounded-2xl bg-gradient-to-b from-[#243044] to-[#16212c] max-md:order-first">
               <Image
                 src="/hassan.png"
                 alt="حسن الحوشي"
                 width={1024}
                 height={1024}
-                className="h-auto w-full bg-transparent object-contain"
+                className="h-auto w-full object-contain"
               />
             </div>
           </Reveal>
@@ -145,45 +149,50 @@ export function Landing() {
 
         <OfferGrid />
 
-        <section className="mt-16">
-          <h2 className="text-xl font-semibold text-ink">إزاي تبدأ</h2>
-          <StartSteps steps={STEPS} />
-          <p className="mt-6 max-w-xl text-sm leading-relaxed text-ink-2 lg:me-52">
-            بتختار المسار وأنت بتعمل الحساب.
-          </p>
-          <div data-track className="mt-4 grid gap-2 sm:grid-cols-2">
-            <article className="card p-5" dir="rtl">
-              <h3 className="text-sm font-semibold text-ink">عربي</h3>
-              <p className="mt-1 text-sm leading-relaxed text-ink-2">المنصة بالعربي، ومن اليمين للشمال.</p>
-              <div className="mt-4 rounded-[6px] border-[0.5px] border-line px-3 py-3">
-                <p className="text-xs text-ink-3">الفصل الأول · الدرس الثاني</p>
-                <div className="mt-1 flex items-center justify-between gap-3">
-                  <p className="text-sm font-medium text-ink">امتحان الدرس</p>
-                  <span className="badge badge-ok">تم التصحيح</span>
+        <section className="py-20">
+          <h2 className="text-2xl font-semibold tracking-tight text-ink">إزاي تبدأ</h2>
+          <ol className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
+            {STEPS.map((step, i) => (
+              <Reveal key={step} as="li" delay={i * 70} className="relative">
+                {i < STEPS.length - 1 ? (
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute top-10 -end-6 hidden w-6 border-t border-dashed border-blue-200 md:block"
+                  />
+                ) : null}
+                <div className="card relative h-full overflow-hidden p-6">
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute end-4 top-1 text-5xl font-semibold text-blue-600/10"
+                  >
+                    0{i + 1}
+                  </span>
+                  <p className="relative mt-8 text-sm leading-relaxed text-ink sm:text-base">{step}</p>
                 </div>
-              </div>
-            </article>
-            <article className="card p-5" dir="ltr">
-              <h3 className="text-sm font-semibold text-ink">لغات</h3>
-              <p className="mt-1 text-sm leading-relaxed text-ink-2">
-                The whole platform in English, left to right.
-              </p>
-              <div className="mt-4 rounded-[6px] border-[0.5px] border-line px-3 py-3">
-                <p className="text-xs text-ink-3">Chapter 1 · Lesson 2</p>
-                <div className="mt-1 flex items-center justify-between gap-3">
-                  <p className="text-sm font-medium text-ink">Lesson exam</p>
-                  <span className="badge badge-ok">Graded</span>
-                </div>
-              </div>
-            </article>
+              </Reveal>
+            ))}
+          </ol>
+        </section>
+
+        <section className="pb-20">
+          <p className="max-w-xl text-lg font-semibold text-ink">بتختار المسار وأنت بتعمل الحساب.</p>
+          <div className="mt-6">
+            <TrackPreview />
           </div>
-          <div className="mt-8">
-            <Link href="/signup" className="btn btn-primary">
-              انشئ حساب جديد
-            </Link>
-            <p className="mt-4 text-xs leading-relaxed text-ink-3">
-              بعد التسجيل، المدرّس بيراجع الحساب ويفتح لك المحتوى.
-            </p>
+        </section>
+
+        <section className="pb-20">
+          <div className="on-band relative overflow-hidden rounded-3xl bg-[#16212c] px-6 py-16 text-center text-white">
+            <LandingField tone="dark" />
+            <div className="relative z-10 mx-auto max-w-xl">
+              <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">جاهز تبدأ معانا؟</h2>
+              <p className="mt-3 text-sm leading-relaxed text-white/70">
+                بعد التسجيل، المدرّس بيراجع الحساب ويفتح لك المحتوى.
+              </p>
+              <Link href="/signup" className="btn btn-invert mt-6">
+                انشئ حساب جديد
+              </Link>
+            </div>
           </div>
         </section>
       </main>
