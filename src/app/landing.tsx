@@ -88,16 +88,21 @@ export function Landing() {
 
       <main className="relative z-10 mx-auto w-full max-w-5xl px-5">
         <section id="teacher" className="py-20">
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm md:p-8">
           <h2 className="text-2xl font-semibold tracking-tight text-ink">أنا مين؟</h2>
           <Reveal className="mt-8 grid items-center gap-8 md:grid-cols-[minmax(0,1fr)_320px]">
             <div>
               <p className="text-3xl font-semibold tracking-tight text-ink sm:text-4xl">حسن الحوشي</p>
               <div className="mt-4 flex flex-wrap gap-2">
-                <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">مهندس برمجيات</span>
-                <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
+                <span className="rounded-full border border-slate-200/80 bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
+                  مهندس برمجيات
+                </span>
+                <span className="rounded-full border border-slate-200/80 bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
                   مدرب سابق في Udacity
                 </span>
-                <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">Computer Science</span>
+                <span className="rounded-full border border-slate-200/80 bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
+                  Computer Science
+                </span>
               </div>
               <p className="mt-5 max-w-xl text-sm leading-relaxed text-ink-2 sm:text-base">
                 خريج Computer Science، وأسّس منصة البرمجة لطلبة البكالوريا المصرية في
@@ -135,7 +140,7 @@ export function Landing() {
                 </a>
               </div>
             </div>
-            <div className="flex items-end justify-center overflow-hidden rounded-2xl bg-gradient-to-b from-[#243044] to-[#16212c] max-md:order-first">
+            <div className="overflow-hidden rounded-xl bg-slate-100 max-md:order-first">
               <Image
                 src="/hassan.png"
                 alt="حسن الحوشي"
@@ -145,6 +150,7 @@ export function Landing() {
               />
             </div>
           </Reveal>
+          </div>
         </section>
 
         <OfferGrid />
@@ -157,13 +163,13 @@ export function Landing() {
                 {i < STEPS.length - 1 ? (
                   <span
                     aria-hidden
-                    className="pointer-events-none absolute top-10 -end-6 hidden w-6 border-t border-dashed border-blue-200 md:block"
+                    className="pointer-events-none absolute top-10 -end-6 hidden w-6 border-t border-dashed border-slate-200 md:block"
                   />
                 ) : null}
                 <div className="card relative h-full overflow-hidden p-6">
                   <span
                     aria-hidden
-                    className="pointer-events-none absolute end-4 top-1 text-5xl font-semibold text-blue-600/10"
+                    className="pointer-events-none absolute end-4 top-1 text-5xl font-semibold text-slate-900/10"
                   >
                     0{i + 1}
                   </span>
