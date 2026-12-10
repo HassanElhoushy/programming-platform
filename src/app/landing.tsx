@@ -88,31 +88,17 @@ export function Landing() {
 
       <main className="relative z-10 mx-auto w-full max-w-5xl px-5">
         <section id="teacher" className="py-20">
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm transition-all duration-200 hover:border-slate-300 hover:shadow-md md:p-8">
-            <Reveal className="grid items-stretch gap-6 md:grid-cols-12 md:gap-8">
-              <div className="flex flex-col justify-center md:col-span-7">
-                <p className="text-xs font-medium text-slate-500">عن المدرّس • مؤسس المنصة</p>
-                <h2 className="mt-2 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">حسن الحوشي</h2>
-                <p className="mt-4 text-sm leading-relaxed text-ink-2 sm:text-base">
-                  خريج Computer Science، وأسّس منصة البرمجة لطلبة البكالوريا المصرية في
-                  المسارين العربي واللغات. الشرح والتدريب والامتحان، ومتابعة شخصية من
-                  المدرّس نفسه.
+          <h2 className="text-3xl font-bold text-slate-900">أنا مين؟</h2>
+          <div className="mt-10 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm transition-all duration-200 hover:border-slate-300 hover:shadow-md md:p-8">
+            <Reveal className="grid items-center gap-8 md:grid-cols-12">
+              <div className="text-center md:col-span-7 md:text-start">
+                <p className="text-3xl font-bold tracking-tight text-slate-900">حسن الحوشي</p>
+                <p className="mt-4 text-sm leading-relaxed text-slate-600 sm:text-base">
+                  خريج Computer Science ومدرب سابق في Udacity، أسّس منصة البرمجة لطلبة
+                  البكالوريا المصرية في المسارين العربي واللغات. الشرح والتدريب والامتحان،
+                  ومتابعة شخصية من المدرّس نفسه.
                 </p>
-                <ul className="mt-6 grid border-y border-slate-200 sm:grid-cols-3">
-                  {["Computer Science", "مدرب سابق في Udacity", "مسار عربي ولغات"].map((item, i) => (
-                    <li
-                      key={item}
-                      className={
-                        i > 0
-                          ? "border-t border-slate-200 px-3 py-3 text-center text-xs font-medium text-slate-700 sm:border-s sm:border-t-0"
-                          : "px-3 py-3 text-center text-xs font-medium text-slate-700"
-                      }
-                    >
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-                <div className="mt-6 flex flex-row flex-wrap gap-3">
+                <div className="mt-6 flex flex-row flex-wrap justify-center gap-3 md:justify-start">
                   <a
                     href="https://www.linkedin.com/in/hassanelhoushy/"
                     target="_blank"
@@ -143,15 +129,17 @@ export function Landing() {
                   </a>
                 </div>
               </div>
-              <div className="relative h-full min-h-[320px] overflow-hidden rounded-xl bg-slate-100 max-md:order-first md:col-span-5">
-                <Image
-                  src="/hassan.png"
-                  alt="حسن الحوشي"
-                  fill
-                  sizes="(min-width: 768px) 340px, 100vw"
-                  className="object-contain object-bottom"
-                />
-                <span className="absolute bottom-3 start-3 z-10 rounded-full border border-white/80 bg-white/70 px-3 py-1 text-xs font-medium text-slate-800 shadow-sm backdrop-blur-md">
+              <div className="relative mx-auto w-fit max-md:order-first md:col-span-5">
+                <div className="relative h-64 w-64 overflow-hidden rounded-full bg-slate-100 md:h-72 md:w-72">
+                  <Image
+                    src="/hassan.png"
+                    alt="حسن الحوشي"
+                    fill
+                    sizes="(min-width: 768px) 288px, 256px"
+                    className="object-cover object-top"
+                  />
+                </div>
+                <span className="absolute bottom-4 right-2 z-10 whitespace-nowrap rounded-full border border-slate-200/80 bg-white px-4 py-2 text-xs font-medium text-slate-800 shadow-md md:right-0 md:translate-x-1/2">
                   مهندس برمجيات • مدرب معتمد
                 </span>
               </div>
