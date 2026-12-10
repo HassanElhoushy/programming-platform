@@ -88,68 +88,74 @@ export function Landing() {
 
       <main className="relative z-10 mx-auto w-full max-w-5xl px-5">
         <section id="teacher" className="py-20">
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm md:p-8">
-          <h2 className="text-2xl font-semibold tracking-tight text-ink">أنا مين؟</h2>
-          <Reveal className="mt-8 grid items-center gap-8 md:grid-cols-[minmax(0,1fr)_320px]">
-            <div>
-              <p className="text-3xl font-semibold tracking-tight text-ink sm:text-4xl">حسن الحوشي</p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <span className="rounded-full border border-slate-200/80 bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
-                  مهندس برمجيات
-                </span>
-                <span className="rounded-full border border-slate-200/80 bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
-                  مدرب سابق في Udacity
-                </span>
-                <span className="rounded-full border border-slate-200/80 bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
-                  Computer Science
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm transition-all duration-200 hover:border-slate-300 hover:shadow-md md:p-8">
+            <Reveal className="grid items-stretch gap-6 md:grid-cols-12 md:gap-8">
+              <div className="flex flex-col justify-center md:col-span-7">
+                <p className="text-xs font-medium text-slate-500">عن المدرّس • مؤسس المنصة</p>
+                <h2 className="mt-2 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">حسن الحوشي</h2>
+                <p className="mt-4 text-sm leading-relaxed text-ink-2 sm:text-base">
+                  خريج Computer Science، وأسّس منصة البرمجة لطلبة البكالوريا المصرية في
+                  المسارين العربي واللغات. الشرح والتدريب والامتحان، ومتابعة شخصية من
+                  المدرّس نفسه.
+                </p>
+                <ul className="mt-6 grid border-y border-slate-200 sm:grid-cols-3">
+                  {["Computer Science", "مدرب سابق في Udacity", "مسار عربي ولغات"].map((item, i) => (
+                    <li
+                      key={item}
+                      className={
+                        i > 0
+                          ? "border-t border-slate-200 px-3 py-3 text-center text-xs font-medium text-slate-700 sm:border-s sm:border-t-0"
+                          : "px-3 py-3 text-center text-xs font-medium text-slate-700"
+                      }
+                    >
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-6 flex flex-row flex-wrap gap-3">
+                  <a
+                    href="https://www.linkedin.com/in/hassanelhoushy/"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn bg-slate-900 text-white hover:bg-slate-800"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden className="size-4">
+                      <path
+                        fill="currentColor"
+                        d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.23 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.46c.98 0 1.77-.77 1.77-1.73V1.73C24 .77 23.21 0 22.23 0z"
+                      />
+                    </svg>
+                    لينكدإن
+                  </a>
+                  <a
+                    href="https://www.youtube.com/@EngHassanElhoushy"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn border-slate-200 bg-white text-slate-900 hover:border-slate-300"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden className="size-4">
+                      <path
+                        fill="currentColor"
+                        d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.6 31.6 0 0 0 0 12a31.6 31.6 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.6 31.6 0 0 0 24 12a31.6 31.6 0 0 0-.5-5.8zM9.75 15.57V8.43L15.84 12l-6.09 3.57z"
+                      />
+                    </svg>
+                    يوتيوب
+                  </a>
+                </div>
+              </div>
+              <div className="relative h-full min-h-[320px] overflow-hidden rounded-xl bg-slate-100 max-md:order-first md:col-span-5">
+                <Image
+                  src="/hassan.png"
+                  alt="حسن الحوشي"
+                  fill
+                  sizes="(min-width: 768px) 340px, 100vw"
+                  className="object-contain object-bottom"
+                />
+                <span className="absolute bottom-3 start-3 z-10 rounded-full border border-white/80 bg-white/70 px-3 py-1 text-xs font-medium text-slate-800 shadow-sm backdrop-blur-md">
+                  مهندس برمجيات • مدرب معتمد
                 </span>
               </div>
-              <p className="mt-5 max-w-xl text-sm leading-relaxed text-ink-2 sm:text-base">
-                خريج Computer Science، وأسّس منصة البرمجة لطلبة البكالوريا المصرية في
-                المسارين العربي واللغات. الشرح والتدريب والامتحان، ومتابعة شخصية من
-                المدرّس نفسه.
-              </p>
-              <div className="mt-6 flex flex-row flex-wrap gap-3">
-                <a
-                  href="https://www.linkedin.com/in/hassanelhoushy/"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="btn btn-secondary"
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden className="size-4">
-                    <path
-                      fill="currentColor"
-                      d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.23 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.46c.98 0 1.77-.77 1.77-1.73V1.73C24 .77 23.21 0 22.23 0z"
-                    />
-                  </svg>
-                  لينكدإن
-                </a>
-                <a
-                  href="https://www.youtube.com/@EngHassanElhoushy"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="btn btn-secondary"
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden className="size-4">
-                    <path
-                      fill="currentColor"
-                      d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.6 31.6 0 0 0 0 12a31.6 31.6 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.6 31.6 0 0 0 24 12a31.6 31.6 0 0 0-.5-5.8zM9.75 15.57V8.43L15.84 12l-6.09 3.57z"
-                    />
-                  </svg>
-                  يوتيوب
-                </a>
-              </div>
-            </div>
-            <div className="overflow-hidden rounded-xl bg-slate-100 max-md:order-first">
-              <Image
-                src="/hassan.png"
-                alt="حسن الحوشي"
-                width={1024}
-                height={1024}
-                className="h-auto w-full object-contain"
-              />
-            </div>
-          </Reveal>
+            </Reveal>
           </div>
         </section>
 
@@ -166,7 +172,7 @@ export function Landing() {
                     className="pointer-events-none absolute top-10 -end-6 hidden w-6 border-t border-dashed border-slate-200 md:block"
                   />
                 ) : null}
-                <div className="card relative h-full overflow-hidden p-6">
+                <div className="card relative h-full overflow-hidden p-6 transition-all duration-200 hover:border-slate-300 hover:shadow-md">
                   <span
                     aria-hidden
                     className="pointer-events-none absolute end-4 top-1 text-5xl font-semibold text-slate-900/10"

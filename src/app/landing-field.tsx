@@ -101,8 +101,9 @@ export function LandingField({ tone }: { tone: "dark" | "light" }) {
         const dist = Math.hypot(dx, dy) || 1;
         const near = spot.strength * Math.max(0, 1 - dist / REACH);
         const breathe = reduce ? 0 : 0.5 + 0.5 * Math.sin(now / 900 + cell.phase * Math.PI * 2);
-        const base = dark ? 0.24 : 0.22;
-        const alpha = base + breathe * 0.06 + near * (dark ? 0.72 : 0.45);
+        const alpha = dark
+          ? 0.24 + breathe * 0.06 + near * 0.72
+          : 0.11 + breathe * 0.03 + near * 0.22;
         const push = reduce ? 0 : near * 16;
         const drift = reduce ? 0 : Math.sin(now / 1400 + cell.x * 0.012) * 1.6;
         const x = cell.x + (dx / dist) * push;
@@ -118,7 +119,7 @@ export function LandingField({ tone }: { tone: "dark" | "light" }) {
         if (near > 0.28) {
           ctx.strokeStyle = dark
             ? `rgba(174, 188, 203, ${near * 0.4})`
-            : `rgba(43, 66, 87, ${near * 0.28})`;
+            : `rgba(43, 66, 87, ${near * 0.14})`;
           ctx.lineWidth = 0.5;
           ctx.beginPath();
           ctx.moveTo(spot.x, spot.y);
