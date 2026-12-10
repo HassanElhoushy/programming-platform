@@ -73,6 +73,7 @@ export interface Lesson {
   title: string;
   position: number;
   kind: LessonKind;
+  video_url: string | null;
   archived_at: string | null;
 }
 

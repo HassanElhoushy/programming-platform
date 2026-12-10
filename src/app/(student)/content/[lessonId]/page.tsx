@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight, FileText } from "lucide-react";
+import { ChevronRight, FileText, Play } from "lucide-react";
 
 import { ExamCard, FileRow } from "@/components/shared";
 import { Badge, EmptyState, SectionTitle } from "@/components/ui/primitives";
@@ -20,7 +20,7 @@ export default async function LessonPage({ params }: PageProps<"/content/[lesson
   // لو لم يمنح المدرّس صلاحية الدرس، لا يعود صف أصلاً — RLS هي التي ترفض.
   const { data: lesson } = await supabase
     .from("lessons")
-    .select("id, title, position, kind, chapters(position, title, kind)")
+    .select("id, title, position, kind, video_url, chapters(position, title, kind)")
     .eq("id", lessonId)
     .maybeSingle();
 
@@ -85,6 +85,28 @@ export default async function LessonPage({ params }: PageProps<"/content/[lesson
           {lesson.title}
         </h1>
       </div>
+
+      {lesson.video_url ? (
+        <section className="mb-8">
+          <SectionTitle>{en ? "Lesson video" : "فيديو الدرس"}</SectionTitle>
+          <a
+            href={lesson.video_url}
+            target="_blank"
+            rel="noreferrer"
+            className="card card-hover flex items-center gap-3 px-4 py-3"
+          >
+            <Play className="size-4 shrink-0 text-ink-3" strokeWidth={1.5} />
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-ink">
+                {en ? "Watch the lesson" : "اتفرج على شرح الدرس"}
+              </p>
+              <p className="mt-0.5 text-xs text-ink-3">
+                {en ? "Opens in a new tab" : "هيفتح في تاب جديد"}
+              </p>
+            </div>
+          </a>
+        </section>
+      ) : null}
 
       <section className="mb-8">
         <SectionTitle>{en ? "Files" : "الملفات"}</SectionTitle>

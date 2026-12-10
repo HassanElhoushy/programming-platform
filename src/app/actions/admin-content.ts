@@ -439,3 +439,43 @@ export async function renameFileAction(
   revalidatePath(`/admin/content/${lessonId}`);
   return { ok: true };
 }
+
+/** يحفظ لينك فيديو الدرس أو يمسحه لو الخانة فاضية. */
+export async function setLessonVideoAction(
+  lessonId: string,
+  rawUrl: string,
+): Promise<ActionResult> {
+  await requireAdmin();
+  const supabase = await createClient();
+
+  const value = rawUrl.trim();
+  let videoUrl: string | null = null;
+
+  if (value !== "") {
+    let parsed: URL;
+    try {
+      parsed = new URL(value);
+    } catch {
+      return { error: "اللينك مش مظبوط. انسخه من يوتيوب وحطه هنا." };
+    }
+    if (parsed.protocol !== "https:") {
+      return { error: "اللينك لازم يبدأ بـ https." };
+    }
+    if (parsed.toString().length > 500) {
+      return { error: "اللينك طويل أوي." };
+    }
+    videoUrl = parsed.toString();
+  }
+
+  const { error } = await supabase
+    .from("lessons")
+    .update({ video_url: videoUrl })
+    .eq("id", lessonId);
+
+  if (error) return { error: GENERIC };
+
+  revalidatePath(`/admin/content/${lessonId}`);
+  revalidatePath("/content");
+  revalidatePath(`/content/${lessonId}`);
+  return { ok: true };
+}

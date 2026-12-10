@@ -19,6 +19,7 @@ interface LessonRow {
   title: string;
   position: number;
   kind: string;
+  video_url: string | null;
 }
 
 export default async function ContentPage() {
@@ -30,7 +31,7 @@ export default async function ContentPage() {
   const [chaptersRes, filesRes, examsRes] = await Promise.all([
     supabase
       .from("chapters")
-      .select("id, title, position, kind, lessons(id, title, position, kind)")
+      .select("id, title, position, kind, lessons(id, title, position, kind, video_url)")
       .is("archived_at", null)
       .order("position"),
     supabase.from("lesson_files").select("id, lesson_id").is("archived_at", null),
@@ -61,8 +62,8 @@ export default async function ContentPage() {
         .sort((a, b) => a.position - b.position)
         .filter(
           (lesson) =>
-            (fileCounts.get(lesson.id) ?? 0) + (examCounts.get(lesson.id) ?? 0) >
-            0,
+            (fileCounts.get(lesson.id) ?? 0) + (examCounts.get(lesson.id) ?? 0) > 0 ||
+            Boolean(lesson.video_url),
         ),
     }))
     .filter((c) => c.lessons.length > 0);
@@ -103,6 +104,7 @@ export default async function ContentPage() {
                   const nExams = examCounts.get(lesson.id) ?? 0;
 
                   const parts = [
+                    lesson.video_url ? (en ? "Video" : "فيديو") : null,
                     nFiles > 0 ? (en ? `${nFiles} file${nFiles === 1 ? "" : "s"}` : `${nFiles} ملف`) : null,
                     nExams > 0
                       ? en

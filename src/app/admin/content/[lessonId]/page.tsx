@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, FileText, Presentation } from "lucide-react"
 
 import { CreateExamForm } from "./create-exam-form";
 import { FileUploader } from "./file-uploader";
+import { LessonVideoForm } from "./video-form";
 import {
   archiveFileAction,
   deleteFileAction,
@@ -31,7 +32,7 @@ export default async function AdminLessonPage({
 
   const { data: lesson } = await supabase
     .from("lessons")
-    .select("id, title, position, kind, chapters(position, title, kind)")
+    .select("id, title, position, kind, video_url, chapters(position, title, kind)")
     .eq("id", lessonId)
     .maybeSingle();
 
@@ -92,6 +93,11 @@ export default async function AdminLessonPage({
           {lesson.title}
         </h1>
       </div>
+
+      <section className="mb-8">
+        <SectionTitle>فيديو الدرس</SectionTitle>
+        <LessonVideoForm lessonId={lessonId} videoUrl={lesson.video_url} />
+      </section>
 
       <section className="mb-8">
         <SectionTitle>الملفات</SectionTitle>

@@ -109,8 +109,13 @@ create table if not exists public.lessons (
   position    integer not null,
   -- درس أم مراجعة ختام الفصل. الترقيم يبقى للترتيب، والكلمة تتبع النوع.
   kind        public.lesson_kind not null default 'lesson',
+  -- لينك شرح الدرس. يظهر للطالب اللي الدرس مفتوح له.
+  video_url   text,
   archived_at timestamptz,
-  created_at  timestamptz not null default now()
+  created_at  timestamptz not null default now(),
+  constraint lessons_video_url_https check (
+    video_url is null or video_url ~ '^https://[^[:space:]]+$'
+  )
 );
 
 create index if not exists lessons_chapter_id_idx on public.lessons (chapter_id, position);
