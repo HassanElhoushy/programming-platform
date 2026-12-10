@@ -1,5 +1,7 @@
 import { ClipboardCheck, FileText, MessageCircle, PenLine, Play, Video, type LucideIcon } from "lucide-react";
 
+import { cn } from "@/lib/utils";
+
 import { Reveal } from "./landing-reveal";
 
 const OFFER: {
@@ -9,6 +11,17 @@ const OFFER: {
   href?: string;
 }[] = [
   {
+    icon: Play,
+    title: "فيديو الدرس",
+    body: "شرح كل درس على قناة اليوتيوب.",
+    href: "https://www.youtube.com/@EngHassanElhoushy",
+  },
+  {
+    icon: FileText,
+    title: "شرح الدرس",
+    body: "ملف شرح مفصل لكل درس، على المنصة.",
+  },
+  {
     icon: ClipboardCheck,
     title: "تدريبات وامتحانات وبنك أسئلة",
     body: "التدريب أسئلة كتاب المدرسة. الامتحان أسئلة بمستوى أعلى، عشان تقيس فهمك. البنك أسئلة إضافية بمستويات مختلفة، والتصحيح فوري.",
@@ -17,17 +30,6 @@ const OFFER: {
     icon: Video,
     title: "حصة لايف أسبوعية",
     body: "المدرّس بيشرح الدرس كامل، ويتابع مستواك، ويديك فيدباك على أدائك.",
-  },
-  {
-    icon: FileText,
-    title: "شرح الدرس",
-    body: "ملف شرح مفصل لكل درس، على المنصة.",
-  },
-  {
-    icon: Play,
-    title: "فيديو الدرس",
-    body: "شرح كل درس على قناة اليوتيوب.",
-    href: "https://www.youtube.com/@EngHassanElhoushy",
   },
   {
     icon: PenLine,
@@ -67,20 +69,21 @@ export function OfferGrid() {
       <div className="relative">
         <h2 className="text-3xl font-bold text-slate-900">بقدملك إيه؟</h2>
         <p className="mt-2 text-slate-500">كل اللي محتاجه عشان تفهم المادة وتقفلها، في مكان واحد.</p>
-        <div className="mt-10 overflow-hidden rounded-2xl border border-slate-200 bg-slate-200">
-          <ul className="grid grid-cols-1 gap-px md:grid-cols-2 lg:grid-cols-3">
-            {OFFER.map((item, i) => (
-              <Reveal
-                key={item.title}
-                as="li"
-                delay={i * 40}
-                className="bg-white transition-colors duration-200 hover:bg-slate-50/80"
-              >
-                <Cell item={item} />
-              </Reveal>
-            ))}
-          </ul>
-        </div>
+        <ul className="mt-10 grid grid-cols-1 rounded-none border-0 md:grid-cols-3">
+          {OFFER.map((item, i) => (
+            <Reveal
+              key={item.title}
+              as="li"
+              delay={i * 40}
+              className={cn(
+                "border-b border-slate-200 bg-white transition-colors duration-200 last:border-b-0 hover:bg-slate-50/80",
+                "md:border-e md:[&:nth-child(3n)]:border-e-0 md:[&:nth-child(n+4)]:border-b-0",
+              )}
+            >
+              <Cell item={item} />
+            </Reveal>
+          ))}
+        </ul>
       </div>
     </section>
   );
