@@ -6,7 +6,6 @@ import { LogoWordmark } from "@/components/logo";
 import { LandingField } from "./landing-field";
 import { OfferGrid } from "./landing-offer";
 import { Reveal } from "./landing-reveal";
-import { TrackPreview } from "./landing-tracks";
 
 /**
  * أرقام مسار واحد، مش مجموع العربي واللغات. كل طالب يشوف مسارًا واحدًا.
@@ -172,13 +171,6 @@ export function Landing() {
               </Reveal>
             ))}
           </ol>
-        </section>
-
-        <section className="pb-20">
-          <p className="max-w-xl text-lg font-semibold text-ink">بتختار المسار وأنت بتعمل الحساب.</p>
-          <div className="mt-6">
-            <TrackPreview />
-          </div>
         </section>
 
         <section className="pb-20">
