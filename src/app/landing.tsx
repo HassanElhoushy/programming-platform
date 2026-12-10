@@ -4,7 +4,7 @@ import Link from "next/link";
 import { LogoWordmark } from "@/components/logo";
 
 import { LandingField } from "./landing-field";
-import { OfferStrip } from "./landing-offer";
+import { OfferGrid } from "./landing-offer";
 import { Reveal } from "./landing-reveal";
 import { StartSteps } from "./landing-steps";
 
@@ -28,7 +28,7 @@ const STEPS = [
 
 export function Landing() {
   return (
-    <div className="relative min-h-dvh overflow-x-clip">
+    <div className="relative min-h-dvh">
       <LandingField tone="light" />
       <header className="relative z-20 border-b-[0.5px] border-line bg-page">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-5 py-4">
@@ -143,7 +143,7 @@ export function Landing() {
           </Reveal>
         </section>
 
-        <OfferStrip />
+        <OfferGrid />
 
         <section className="mt-16">
           <h2 className="text-xl font-semibold text-ink">إزاي تبدأ</h2>
