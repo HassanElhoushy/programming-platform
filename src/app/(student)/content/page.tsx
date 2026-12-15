@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { BookOpen, ChevronLeft } from "lucide-react";
 
+import { SubscribePanel } from "@/components/subscribe-panel";
 import { EmptyState, PageHeader } from "@/components/ui/primitives";
 import { requireStudent } from "@/lib/auth";
 import { chapterHint, chapterName, lessonName, reviewScope, type UiLocale } from "@/lib/format";
+import { readSchoolYear, schoolYearIsOpen } from "@/lib/school-year";
 import { createClient } from "@/lib/supabase/server";
 
 export async function generateMetadata() {
@@ -26,6 +28,14 @@ export default async function ContentPage() {
   const session = await requireStudent();
   const locale: UiLocale = session.profile.track === "en" ? "en" : "ar";
   const en = locale === "en";
+  const pending = session.profile.status === "pending";
+  const schoolYear = pending ? null : await readSchoolYear();
+  const expired =
+    !pending &&
+    session.profile.full_access &&
+    schoolYear !== null &&
+    !schoolYear.error &&
+    !schoolYearIsOpen(schoolYear.endsOn);
   const supabase = await createClient();
 
   const [chaptersRes, filesRes, examsRes] = await Promise.all([
@@ -75,14 +85,37 @@ export default async function ContentPage() {
         subtitle={en ? "Your lessons and files, by chapter" : "دروسك وملفاتها مرتبة بالفصول"}
       />
 
+      {expired ? (
+        <SubscribePanel
+          mode="expired"
+          fullName={session.profile.full_name}
+          phone={session.profile.phone}
+          track={session.profile.track}
+          email={session.email}
+          endsOn={schoolYear?.endsOn}
+        />
+      ) : null}
+
       {visible.length === 0 ? (
         <EmptyState
           icon={BookOpen}
-          title={en ? "No lesson is open for you yet" : "لسه ما اتفتحش لك أي درس"}
+          title={
+            pending
+              ? en
+                ? "The free lesson has no files yet"
+                : "الدرس المجاني لسه من غير ملفات"
+              : en
+                ? "No lesson is open for you yet"
+                : "لسه ما اتفتحش لك أي درس"
+          }
           hint={
-            en
-              ? "When your teacher opens a lesson, you will find it here with its files."
-              : "أول ما المدرّس يفتح لك درساً هتلاقيه هنا بملفاته."
+            pending
+              ? en
+                ? "When the first lesson gets a video, a file, or a practice set, it shows up here."
+                : "أول ما الدرس الأول يبقى فيه فيديو أو ملف أو تدريب، هيظهر هنا."
+              : en
+                ? "When your teacher opens a lesson, you will find it here with its files."
+                : "أول ما المدرّس يفتح لك درساً هتلاقيه هنا بملفاته."
           }
         />
       ) : (
@@ -155,6 +188,18 @@ export default async function ContentPage() {
           ))}
         </div>
       )}
+
+      {pending ? (
+        <div className="mt-8">
+          <SubscribePanel
+            mode="trial"
+            fullName={session.profile.full_name}
+            phone={session.profile.phone}
+            track={session.profile.track}
+            email={session.email}
+          />
+        </div>
+      ) : null}
     </>
   );
 }

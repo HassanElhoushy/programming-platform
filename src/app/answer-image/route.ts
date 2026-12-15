@@ -20,6 +20,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
+  if (session.profile.role === "assistant") {
+    return new NextResponse("غير متاح.", { status: 404, headers: TEXT });
+  }
+
   const attemptId = request.nextUrl.searchParams.get("attempt");
   const questionId = request.nextUrl.searchParams.get("question");
 

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
 import { BankRunner, type BankQuestion } from "./bank-runner";
+import { SubscribePanel } from "@/components/subscribe-panel";
 import { QueryError } from "@/components/ui/primitives";
 import { requireStudent } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -38,6 +39,17 @@ export default async function BankPracticePage({
 }: PageProps<"/bank/practice">) {
   const params = await searchParams;
   const sessionUser = await requireStudent();
+  if (sessionUser.profile.status === "pending") {
+    return (
+      <SubscribePanel
+        mode="trial"
+        fullName={sessionUser.profile.full_name}
+        phone={sessionUser.profile.phone}
+        track={sessionUser.profile.track}
+        email={sessionUser.email}
+      />
+    );
+  }
   const locale: UiLocale = sessionUser.profile.track === "en" ? "en" : "ar";
   const examParam = typeof params.exam === "string" ? params.exam : null;
   const chapterParam = typeof params.chapter === "string" ? params.chapter : null;

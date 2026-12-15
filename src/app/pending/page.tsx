@@ -35,7 +35,13 @@ export default async function PendingPage() {
   }
 
   if (session.profile.role === "admin") redirect("/admin");
-  if (session.profile.status === "active") redirect("/dashboard");
+  if (session.profile.role === "assistant") {
+    if (session.profile.status === "active") redirect("/admin/students");
+  } else if (session.profile.status === "active") {
+    redirect("/dashboard");
+  } else if (session.profile.status === "pending") {
+    redirect("/content");
+  }
 
   await recordPresence(session.profile);
 

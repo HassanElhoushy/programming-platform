@@ -2,9 +2,11 @@ import Link from "next/link";
 import { ClipboardList, FileText, PlayCircle, Sparkles } from "lucide-react";
 
 import { ExamCard, FileRow } from "@/components/shared";
+import { SubscribePanel } from "@/components/subscribe-panel";
 import { Badge, EmptyState, SectionTitle } from "@/components/ui/primitives";
 import { requireStudent } from "@/lib/auth";
 import { formatScore, type UiLocale } from "@/lib/format";
+import { readSchoolYear, schoolYearIsOpen } from "@/lib/school-year";
 import { createClient } from "@/lib/supabase/server";
 
 export async function generateMetadata() {
@@ -94,12 +96,38 @@ export default async function DashboardPage() {
   const firstName = session.profile.full_name.trim().split(/\s+/)[0];
   const locale: UiLocale = session.profile.track === "en" ? "en" : "ar";
   const en = locale === "en";
+  const schoolYear =
+    session.profile.status === "active" && session.profile.full_access
+      ? await readSchoolYear()
+      : null;
+  const expired =
+    schoolYear !== null && !schoolYear.error && !schoolYearIsOpen(schoolYear.endsOn);
 
   return (
     <>
       <h1 className="mb-6 text-xl font-semibold text-ink sm:text-2xl">
         {en ? `Hello, ${firstName}` : `أهلاً ${firstName}`}
       </h1>
+
+      {session.profile.status === "pending" ? (
+        <SubscribePanel
+          mode="trial"
+          fullName={session.profile.full_name}
+          phone={session.profile.phone}
+          track={session.profile.track}
+          email={session.email}
+        />
+      ) : null}
+      {expired ? (
+        <SubscribePanel
+          mode="expired"
+          fullName={session.profile.full_name}
+          phone={session.profile.phone}
+          track={session.profile.track}
+          email={session.email}
+          endsOn={schoolYear?.endsOn}
+        />
+      ) : null}
 
       {/* أول ما يشوفه الطالب: الحاجة اللي محتاجة منه */}
       {inProgress ? (
