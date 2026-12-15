@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CheckCircle2, ChevronRight } from "lucide-react";
 
+import { RetakePanel } from "@/components/retake-panel";
 import { ReviewQuestionCard } from "@/components/review-question";
 import { Badge, DataRow } from "@/components/ui/primitives";
 import { requireStudent } from "@/lib/auth";
@@ -68,6 +69,34 @@ export default async function ResultPage({
   const sessionUser = await requireStudent();
   const locale: UiLocale = sessionUser.profile.track === "en" ? "en" : "ar";
   const en = locale === "en";
+
+  let retake: { left: number; examOpen: boolean } | null = null;
+  if (exam.kind !== "bank") {
+    const [ownRes, accessRes, leftRes, openRes] = await Promise.all([
+      supabase
+        .from("exam_attempts")
+        .select("voided_at")
+        .eq("id", attempt.id)
+        .maybeSingle(),
+      supabase.rpc("can_access_exam", { p_exam_id: exam.id }),
+      supabase.rpc("extra_attempts_left", { p_exam_id: exam.id }),
+      supabase.from("exams").select("is_open").eq("id", exam.id).maybeSingle(),
+    ]);
+    const rawLeft = leftRes.data;
+    const left = typeof rawLeft === "number" ? rawLeft : Number(rawLeft);
+    if (
+      !ownRes.error &&
+      ownRes.data != null &&
+      ownRes.data.voided_at == null &&
+      accessRes.data === true &&
+      !leftRes.error &&
+      rawLeft != null &&
+      Number.isInteger(left) &&
+      left >= 0
+    ) {
+      retake = { left, examOpen: openRes.data?.is_open === true };
+    }
+  }
 
   return (
     <>
@@ -167,6 +196,15 @@ export default async function ResultPage({
           </DataRow>
         </div>
       </div>
+
+      {retake ? (
+        <RetakePanel
+          examId={exam.id}
+          left={retake.left}
+          examOpen={retake.examOpen}
+          locale={locale}
+        />
+      ) : null}
 
       <ol className="flex flex-col gap-4">
         {questions.map((question, index) => (

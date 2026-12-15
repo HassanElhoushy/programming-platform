@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ChevronLeft, HardDrive } from "lucide-react";
 
 import { MotionSwitch } from "@/components/motion-switch";
+import { RetakeLimitCard } from "@/components/retake-limit-card";
 import { PageHeader } from "@/components/ui/primitives";
 import { motionBackgroundEnabled } from "@/lib/motion-background";
 import { formatFileSize } from "@/lib/format";
@@ -95,6 +96,7 @@ export default async function AdminHomePage() {
   return (
     <>
       <MotionSwitch enabled={motion} />
+      <RetakeLimitCard />
       <PageHeader title="نظرة عامة" subtitle="اللي محتاج منك دلوقتي" />
 
       {/*
