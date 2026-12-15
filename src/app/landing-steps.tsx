@@ -6,6 +6,7 @@ import { ChevronDown } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
+import { BASIC_PRICE_EGP, whatsappHref } from "./offer-config";
 import { Reveal } from "./landing-reveal";
 
 /** إيد السبابة قريبة من أعلى صورة المشاورة */
@@ -32,7 +33,7 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
             لينكدإن
           </a>
           <a
-            href="https://wa.me/201501584998"
+            href={whatsappHref()}
             target="_blank"
             rel="noreferrer"
             className="font-medium text-accent underline-offset-4 hover:underline"
@@ -56,8 +57,8 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
     q: "هلاقي إيه وأنا بذاكر؟",
     a: (
       <p>
-        شرح كل درس، وتدريب وامتحان تسلّمه وتوصلك الدرجة. بنك أسئلة من غير وقت،
-        والغلط يتشرح. المقالي المدرّس هو اللي بيصححه ويكتب لك ملاحظته.
+        شرح كل درس وفيديوهاته، وتدريب وامتحان بتصحيح تلقائي، وبنك أسئلة التصحيح فيه
+        فوري. المقالي بيتصحّح وتوصلك ملاحظة على إجابتك، والنتائج والتقدّم جوه حسابك.
       </p>
     ),
   },
@@ -65,16 +66,17 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
     q: "اشترك ازاي؟",
     a: (
       <p>
-        تواصل مع المدرّس على{" "}
+        اعمل حساب، والدرس الأول مجاني. بعدين حوّل {BASIC_PRICE_EGP} جنيه عن طريق إنستاباي
+        أو فودافون كاش، وابعت صورة الإيصال على{" "}
         <a
-          href="https://wa.me/201501584998"
+          href={whatsappHref()}
           target="_blank"
           rel="noreferrer"
           className="font-medium text-accent underline-offset-4 hover:underline"
         >
           واتساب
         </a>
-        ، وهو يراجع حسابك ويفتح لك الدروس.
+        . التفعيل بعد تأكيد الدفع، وغالباً في نفس اليوم.
       </p>
     ),
   },
