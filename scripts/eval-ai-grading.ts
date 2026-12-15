@@ -9,12 +9,18 @@
  *   npx tsx scripts/eval-ai-grading.ts --confirm-not-production --limit 20
  *
  * يحتاج في .env.local: NEXT_PUBLIC_SUPABASE_URL و SUPABASE_SECRET_KEY
- * و AI_API_KEY و AI_BASE_URL و AI_MODEL.
+ * و AI_API_KEY و AI_BASE_URL، وموديل: AI_GRADING_MODEL أو AI_MODEL.
  */
 
 import { readFileSync } from "node:fs";
 
-import { postChatCompletion, resolveReasoningEffort, type ChatConfig } from "../src/lib/ai/chat";
+import {
+  postChatCompletion,
+  resolveGradingModel,
+  resolveGradingReasoningInput,
+  resolveReasoningEffort,
+  type ChatConfig,
+} from "../src/lib/ai/chat";
 import {
   buildGradingMessages,
   clampScore,
@@ -57,10 +63,10 @@ const base = env.NEXT_PUBLIC_SUPABASE_URL;
 const key = env.SUPABASE_SECRET_KEY;
 const apiKey = env.AI_API_KEY;
 const aiBase = env.AI_BASE_URL?.replace(/\/+$/, "");
-const model = env.AI_MODEL;
+const model = resolveGradingModel(env.AI_GRADING_MODEL, env.AI_MODEL);
 
 if (!base || !key || !apiKey || !aiBase || !model) {
-  console.error("ناقص عنوان سوبابيس أو المفتاح السري أو AI_API_KEY أو AI_BASE_URL أو AI_MODEL.");
+  console.error("ناقص عنوان سوبابيس أو المفتاح السري أو AI_API_KEY أو AI_BASE_URL أو موديل (AI_GRADING_MODEL أو AI_MODEL).");
   process.exit(1);
 }
 
@@ -73,7 +79,10 @@ const config: ChatConfig = {
   apiKey,
   baseUrl: aiBase,
   model,
-  reasoningEffort: resolveReasoningEffort(aiBase, env.AI_REASONING_EFFORT),
+  reasoningEffort: resolveReasoningEffort(
+    aiBase,
+    resolveGradingReasoningInput(env.AI_GRADING_REASONING_EFFORT, env.AI_REASONING_EFFORT),
+  ),
 };
 
 interface Row {

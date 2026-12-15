@@ -7,8 +7,11 @@
 import {
   buildChatBody,
   chatCompletionsUrl,
-  GEMINI_FLASH_MODEL,
+  GEMINI_GRADING_FALLBACK_MODEL,
+  GEMINI_GRADING_MODEL,
   GEMINI_OPENAI_BASE_URL,
+  resolveGradingModel,
+  resolveGradingReasoningInput,
   resolveReasoningEffort,
   usesGeminiEndpoint,
   type ChatConfig,
@@ -157,7 +160,7 @@ check("مثال نفس السؤال يتعلم", arabic[1].content.includes("sam
 const gemini: ChatConfig = {
   apiKey: "secret-key",
   baseUrl: GEMINI_OPENAI_BASE_URL,
-  model: GEMINI_FLASH_MODEL,
+  model: GEMINI_GRADING_MODEL,
   reasoningEffort: resolveReasoningEffort(GEMINI_OPENAI_BASE_URL, undefined),
 };
 check(
@@ -171,7 +174,28 @@ check("عنوان جيميناي يتعرف", usesGeminiEndpoint(GEMINI_OPENAI_B
 check("جيميناي يبعت تفكير minimal", gemini.reasoningEffort === "minimal");
 
 const body = buildChatBody(gemini, messages);
-check("الجسم فيه الموديل", body.model === GEMINI_FLASH_MODEL);
+check("الجسم فيه موديل التصحيح", body.model === GEMINI_GRADING_MODEL);
+check(
+  "موديل التصحيح يتقدم على موديل الشات",
+  resolveGradingModel("gemini-4-hydrogen", "gemini-2.5-flash-lite") === "gemini-4-hydrogen",
+);
+check(
+  "موديل التصحيح الفاضي يرجع لموديل الشات",
+  resolveGradingModel("  ", "gemini-2.5-flash-lite") === "gemini-2.5-flash-lite",
+);
+check("من غير أي موديل مفيش تصحيح", resolveGradingModel(undefined, "") === null);
+check(
+  "تفكير التصحيح يتقدم على تفكير الشات",
+  resolveGradingReasoningInput("minimal", "none") === "minimal",
+);
+check(
+  "تفكير التصحيح الفاضي يرجع لتفكير الشات",
+  resolveGradingReasoningInput("  ", "none") === "none",
+);
+check(
+  "البديل لو الهيدروجين اترفض",
+  GEMINI_GRADING_FALLBACK_MODEL === "gemini-3.8-flash",
+);
 check("الجسم يطلب جيسون", JSON.stringify(body.response_format) === JSON.stringify({ type: "json_object" }));
 check("الجسم فيه minimal", body.reasoning_effort === "minimal");
 check("المفتاح مش في الجسم", !JSON.stringify(body).includes("secret-key"));

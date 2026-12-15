@@ -10,8 +10,16 @@
 
 export const GEMINI_OPENAI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai";
 
-/** موديل فلاش رخيص ظاهر في أمثلة واجهة جيميناي المتوافقة. */
-export const GEMINI_FLASH_MODEL = "gemini-3.8-flash";
+/**
+ * موديل التصحيح. صفحة التوافق مع OpenAI تستخدم هذا المعرّف في
+ * chat.completions، وصفحة الموديلات تصفه كموديل جيميناي ٤ اليومي.
+ * https://ai.google.dev/gemini-api/docs/openai
+ * https://ai.google.dev/gemini-api/docs/models
+ */
+export const GEMINI_GRADING_MODEL = "gemini-4-hydrogen";
+
+/** لو اترفض الهيدروجين: فلاش الجيل السابق، وموجود في مثال chat.completions نفسه. */
+export const GEMINI_GRADING_FALLBACK_MODEL = "gemini-3.8-flash";
 
 const REASONING_LEVELS = new Set(["none", "minimal", "low", "medium", "high"]);
 
@@ -41,10 +49,32 @@ export function chatCompletionsUrl(baseUrl: string): string {
   return `${trimmed}/chat/completions`;
 }
 
+/** موديل التصحيح، ثم موديل الشات المشترك لو الأول فاضي. */
+export function resolveGradingModel(
+  gradingModel: string | undefined,
+  sharedModel: string | undefined,
+): string | null {
+  const specific = gradingModel?.trim();
+  if (specific) return specific;
+  const shared = sharedModel?.trim();
+  return shared || null;
+}
+
 /**
- * جيميناي يفكّر افتراضيًا، وهذا يأكل وقت الطلب على الباقة المجانية.
- * minimal هو أقل عمق تقبله موديلات فلاش الحديثة. المزود الآخر لا
- * يستلم الحقل إلا لو طُلب صراحة، لأن بعض الموديلات ترفضه.
+ * عمق تفكير التصحيح. القيمة الفاضية ترجع لإعداد الشات المشترك،
+ * عشان الاثنين يقدروا يختلفوا (none للشات الرخيص، minimal للتصحيح).
+ */
+export function resolveGradingReasoningInput(
+  gradingEffort: string | undefined,
+  sharedEffort: string | undefined,
+): string | undefined {
+  if (gradingEffort !== undefined && gradingEffort.trim() !== "") return gradingEffort;
+  return sharedEffort;
+}
+
+/**
+ * جيميناي يفكّر افتراضيًا. minimal أقل عمق تقبله موديلات 3 و 4.
+ * none لموديلات 2.5 فقط. المزود الآخر لا يستلم الحقل إلا لو طُلب.
  */
 export function resolveReasoningEffort(baseUrl: string, envValue: string | undefined): string | null {
   const raw = envValue?.trim().toLowerCase();

@@ -1,6 +1,11 @@
 import "server-only";
 
-import { resolveReasoningEffort, type ChatConfig } from "@/lib/ai/chat";
+import {
+  resolveGradingModel,
+  resolveGradingReasoningInput,
+  resolveReasoningEffort,
+  type ChatConfig,
+} from "@/lib/ai/chat";
 
 export type AiAvailability = "off" | "incomplete" | "ready";
 
@@ -12,17 +17,26 @@ export type AiAvailability = "off" | "incomplete" | "ready";
 export function aiAvailability(): AiAvailability {
   const key = Boolean(process.env.AI_API_KEY?.trim());
   if (!key) return "off";
-  if (!process.env.AI_BASE_URL?.trim() || !process.env.AI_MODEL?.trim()) return "incomplete";
+  const model = resolveGradingModel(process.env.AI_GRADING_MODEL, process.env.AI_MODEL);
+  if (!process.env.AI_BASE_URL?.trim() || !model) return "incomplete";
   return "ready";
 }
 
 export function readAiConfig(): ChatConfig | null {
   if (aiAvailability() !== "ready") return null;
   const baseUrl = process.env.AI_BASE_URL!.trim().replace(/\/+$/, "");
+  const model = resolveGradingModel(process.env.AI_GRADING_MODEL, process.env.AI_MODEL);
+  if (!model) return null;
   return {
     apiKey: process.env.AI_API_KEY!.trim(),
     baseUrl,
-    model: process.env.AI_MODEL!.trim(),
-    reasoningEffort: resolveReasoningEffort(baseUrl, process.env.AI_REASONING_EFFORT),
+    model,
+    reasoningEffort: resolveReasoningEffort(
+      baseUrl,
+      resolveGradingReasoningInput(
+        process.env.AI_GRADING_REASONING_EFFORT,
+        process.env.AI_REASONING_EFFORT,
+      ),
+    ),
   };
 }
