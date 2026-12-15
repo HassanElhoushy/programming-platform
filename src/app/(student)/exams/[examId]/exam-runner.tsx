@@ -27,6 +27,8 @@ interface Props {
   /** الطالب عاد إلى محاولة بدأها، لا يبدأ الآن */
   resuming?: boolean;
   locale?: UiLocale;
+  /** التجربة المجانية من غير رفع صور. */
+  allowUploads?: boolean;
 }
 
 type SaveState = "idle" | "saving" | "saved" | "error";
@@ -41,6 +43,7 @@ export function ExamRunner({
   initialElapsedSeconds,
   resuming = false,
   locale = "ar",
+  allowUploads = true,
 }: Props) {
   const en = locale === "en";
   const [answers, setAnswers] = useState<Record<string, AnswerResponse>>(() =>
@@ -433,6 +436,7 @@ export function ExamRunner({
                       : ""
                   }
                   imagePath={images[question.id] ?? null}
+                  allowUpload={allowUploads}
                   onChangeText={(text) => setResponse(question.id, { text })}
                   onChangeImage={(path) => setImage(question.id, path)}
                 />

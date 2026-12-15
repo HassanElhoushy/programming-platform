@@ -1,14 +1,34 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, requireStaff } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import type { PermissionResource, UserStatus, ContentTrack } from "@/lib/types";
+import type { ContentTrack, PackageCode, PermissionResource, UserStatus } from "@/lib/types";
 import type { ActionResult } from "@/app/actions/admin-content";
 
 const GENERIC = "حصلت مشكلة أثناء الحفظ. حاول تاني.";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function mapRpcError(message: string): string {
+  if (message.includes("Could not find the function") || message.includes("schema cache")) {
+    return "التفعيل لسه مش متظبط على قاعدة البيانات. شغّل ملف الترحيل من لوحة Supabase الأول.";
+  }
+  if (
+    message.includes("NOT_A_STUDENT") ||
+    message.includes("NOT_AN_ASSISTANT")
+  ) {
+    return "مش لاقيين الحساب ده.";
+  }
+  if (message.includes("STUDENT_BLOCKED")) {
+    return "الحساب ده المدرّس موقفه. المساعد يفعّل اللي مستني بس، ومش يقدر يرجّع حساب موقوف.";
+  }
+  if (message.includes("FORBIDDEN")) return "مش مسموح لك تعمل كده.";
+  if (message.includes("UNKNOWN_PACKAGE")) return "الباقة دي لسه مش متاحة.";
+  return GENERIC;
+}
 
 export async function setStudentStatusAction(
   studentId: string,
@@ -56,6 +76,79 @@ export async function setStudentTrackAction(
  * "فتح كل الصلاحيات" داخل مسار الطالب. عربي ما يشوفش لغات والعكس، حتى
  * بهذا العلم. سحبه يعيده إلى الصلاحيات التفصيلية، ولا يمسحها.
  */
+/**
+ * الباقة الأساسية: الحساب يشتغل ومحتوى مسار الطالب يتفتح في خطوة واحدة.
+ * الأثر في قاعدة البيانات دالة واحدة، فلو نصها فشل ما يفضلش حساب نصه مفتوح.
+ * باقة تانية تتضاف كقيمة في PackageCode وفرع في الدالة، من غير ما الأساسية تتغير.
+ */
+export async function applyStudentPackageAction(
+  studentId: string,
+  code: PackageCode,
+): Promise<ActionResult> {
+  await requireStaff();
+  if (!UUID.test(studentId)) return { error: "مش لاقيين الطالب ده." };
+  if (code !== "basic") return { error: "الباقة دي لسه مش متاحة." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("apply_student_package", {
+    p_student_id: studentId,
+    p_package: code,
+  });
+
+  if (error) return { error: mapRpcError(error.message) };
+
+  revalidatePath("/admin/students");
+  revalidatePath(`/admin/students/${studentId}`);
+  return { ok: true };
+}
+
+/** إيقاف الحساب وسحب الباقة الأساسية مع بعض. */
+export async function revokeStudentPackageAction(
+  studentId: string,
+  code: PackageCode,
+): Promise<ActionResult> {
+  await requireStaff();
+  if (!UUID.test(studentId)) return { error: "مش لاقيين الطالب ده." };
+  if (code !== "basic") return { error: "الباقة دي لسه مش متاحة." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("revoke_student_package", {
+    p_student_id: studentId,
+    p_package: code,
+  });
+
+  if (error) return { error: mapRpcError(error.message) };
+
+  revalidatePath("/admin/students");
+  revalidatePath(`/admin/students/${studentId}`);
+  return { ok: true };
+}
+
+/**
+ * المدرّس بس. المساعد ما يقدرش يعيّن مساعد ولا يرجّع الدور،
+ * حتى لو استدعى الإجراء بنفسه: requireAdmin بيحوّله قبل أي كتابة.
+ */
+export async function setAssistantRoleAction(
+  userId: string,
+  makeAssistant: boolean,
+): Promise<ActionResult> {
+  await requireAdmin();
+  if (!UUID.test(userId)) return { error: "مش لاقيين الحساب ده." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_assistant_role", {
+    p_user_id: userId,
+    p_make_assistant: makeAssistant,
+  });
+
+  if (error) return { error: mapRpcError(error.message) };
+
+  revalidatePath("/admin/students");
+  revalidatePath(`/admin/students/${userId}`);
+  if (makeAssistant) redirect("/admin/students");
+  return { ok: true };
+}
+
 export async function setFullAccessAction(
   studentId: string,
   fullAccess: boolean,
@@ -161,9 +254,10 @@ export async function setLessonBundleAction(
 }
 
 /**
- * تصفير كلمة مرور طالب.
- * لا يوجد استرجاع ذاتي لأننا لا نستخدم تأكيد البريد أصلاً، فهذه هي الطريقة
- * الوحيدة: تولّد كلمة جديدة وتبعتها للطالب على الواتساب.
+ * تصفير كلمة مرور طالب من لوحة المدرّس.
+ * الاسترجاع الذاتي موجود على صفحة «نسيت كلمة السر»، وده يفضل للحالة اللي
+ * الإيميل مش هيوصل: كلمة جديدة تتبعت للطالب على الواتساب.
+ * ما يغيّرش حالة الحساب ولا صلاحياته.
  */
 export async function resetStudentPasswordAction(
   studentId: string,

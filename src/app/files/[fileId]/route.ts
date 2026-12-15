@@ -45,6 +45,15 @@ export async function GET(
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
+  // المساعد بيدير الحسابات مش الملفات. الرابط الموقّع ما يطلعش له
+  // حتى لو سياسة قراءة اتغيّرت بالغلط.
+  if (session.profile.role !== "admin" && session.profile.role !== "student") {
+    return new NextResponse("غير متاح.", {
+      status: 404,
+      headers: { "content-type": "text/plain; charset=utf-8" },
+    });
+  }
+
   if (isPrefetch(request)) {
     return new NextResponse(null, { status: 204 });
   }

@@ -47,6 +47,15 @@ export default async function AdminHomePage() {
   ]);
   const [pendingRes, ungradedRes, openExamsRes, activeRes] = counts;
 
+  const { data: aiRows, error: aiError } = await supabase
+    .from("answers")
+    .select("attempt_id")
+    .eq("grade_source", "ai")
+    .limit(1000);
+  const aiReviewCount = aiError
+    ? 0
+    : new Set((aiRows ?? []).map((row) => row.attempt_id)).size;
+
   const cards = [
     {
       href: "/admin/students?filter=pending" as const,
@@ -60,6 +69,16 @@ export default async function AdminHomePage() {
       value: ungradedRes.count ?? 0,
       hint: "امتحانات فيها أسئلة مقالية لسه ما اتصححتش",
     },
+    ...(aiReviewCount > 0
+      ? [
+          {
+            href: "/admin/grading" as const,
+            label: "تصحيح ذكاء اصطناعي بانتظار مراجعتك",
+            value: aiReviewCount,
+            hint: "درجات اتبعتت للطلبة ولسه ما اعتمدتهاش",
+          },
+        ]
+      : []),
     {
       href: "/admin/content" as const,
       label: "امتحانات مفتوحة",

@@ -64,6 +64,7 @@ export default async function ResultPage({
 
   const essayCount = essayQuestions.length;
   const essayPending = attempt.manual_score === null;
+  const aiGraded = essayQuestions.some((question) => question.grade_source === "ai");
 
   const sessionUser = await requireStudent();
   const locale: UiLocale = sessionUser.profile.track === "en" ? "en" : "ar";
@@ -114,9 +115,17 @@ export default async function ResultPage({
             <p className="text-sm font-medium text-ink">{en ? "Submitted" : "تم التسليم"}</p>
             <p className="mt-0.5 text-sm leading-relaxed text-ink-2">
               {essayCount > 0
-                ? en
-                  ? "The short questions are marked already. The written questions are with your teacher, and the marks and notes will show up here."
-                  : "الأسئلة الموضوعية اتصححت على طول، والأسئلة المقالية عند المدرّس دلوقتي وهتوصلك درجتها والملاحظات عليها هنا."
+                ? graded
+                  ? aiGraded
+                    ? en
+                      ? "Marked. The written questions were marked automatically, and your teacher can still review them."
+                      : "اتصحح. المقالي اتظبط تلقائي، والمدرّس يقدر يراجعه بعدين."
+                    : en
+                      ? "Fully marked. Your score is below."
+                      : "اتصحح بالكامل. درجتك تحت."
+                  : en
+                    ? "The short questions are marked already. The written questions are with your teacher, and the marks and notes will show up here."
+                    : "الأسئلة الموضوعية اتصححت على طول، والأسئلة المقالية عند المدرّس دلوقتي وهتوصلك درجتها والملاحظات عليها هنا."
                 : en
                   ? "Fully marked. Your score is below."
                   : "اتصحح بالكامل. درجتك تحت."}
@@ -136,6 +145,9 @@ export default async function ResultPage({
           ) : (
             <Badge tone="wait">{en ? "Waiting to be marked" : "بانتظار التصحيح"}</Badge>
           )}
+          {aiGraded ? (
+            <Badge tone="wait">{en ? "Written questions marked by AI" : "المقالي اتظبط بالذكاء الاصطناعي"}</Badge>
+          ) : null}
           {attempt.exceeded_duration ? <Badge tone="muted">{en ? "Over time" : "تجاوز الوقت"}</Badge> : null}
         </div>
       </div>

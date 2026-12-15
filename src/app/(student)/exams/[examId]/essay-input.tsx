@@ -14,6 +14,8 @@ interface Props {
   text: string;
   imagePath: string | null;
   locale?: UiLocale;
+  /** التجربة المجانية تكتب النص بس. رفع الصورة بعد التفعيل. */
+  allowUpload?: boolean;
   onChangeText: (text: string) => void;
   onChangeImage: (path: string | null) => void;
 }
@@ -40,6 +42,7 @@ export function EssayInput({
   text,
   imagePath,
   locale = "ar",
+  allowUpload = true,
   onChangeText,
   onChangeImage,
 }: Props) {
@@ -102,7 +105,7 @@ export function EssayInput({
         placeholder={en ? "Write your answer here…" : "اكتب إجابتك هنا…"}
       />
 
-      <div className="divider pt-3">
+      {allowUpload ? <div className="divider pt-3">
         <p className="mb-2 text-xs text-ink-3">
           {en
             ? "Or upload a photo of a handwritten answer. You can write and upload a photo together."
@@ -179,7 +182,13 @@ export function EssayInput({
             if (file) void handleFile(file);
           }}
         />
-      </div>
+      </div> : (
+        <p className="text-xs leading-relaxed text-ink-3">
+          {en
+            ? "Photo upload opens after the account is activated. Type your answer here."
+            : "رفع الصورة بيفتح بعد تفعيل الحساب. اكتب إجابتك هنا."}
+        </p>
+      )}
     </div>
   );
 }
