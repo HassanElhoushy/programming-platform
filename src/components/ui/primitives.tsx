@@ -164,7 +164,10 @@ export function QueryError({ message, locale = "ar" }: { message?: string; local
 export function FormError({ children }: { children?: ReactNode }) {
   if (!children) return null;
   return (
-    <p className="badge badge-bad w-full justify-start px-3 py-2 text-[13px] leading-relaxed">
+    <p
+      role="alert"
+      className="badge badge-bad w-full justify-start whitespace-normal px-3 py-2 text-[13px] leading-relaxed"
+    >
       {children}
     </p>
   );

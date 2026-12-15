@@ -11,8 +11,22 @@ import { updateSession } from "@/lib/supabase/proxy";
  * بل في layouts الخادم وفي RLS — الاعتماد على التحويل وحده ليس حماية.
  */
 
-const AUTH_PAGES = ["/login", "/signup"];
-const PUBLIC_PATHS = ["/login", "/signup", "/icon", "/apple-icon"];
+const AUTH_PAGES = ["/login", "/signup", "/forgot-password"];
+/*
+ * /reset-password مش من صفحات الدخول: جلسة الاسترجاع جلسة قائمة، ولو حوّلنا
+ * المسجّل من هنا يرجع للرئيسية قبل ما يكتب كلمة السر. وهي عامة عشان الرابط
+ * الميّت يشرح نفسه بدل ما يتبعت لصفحة الدخول من غير سبب.
+ * /auth/callback لازم يفضل ببارامتراته. التحويل لصفحة الدخول بيمسحها.
+ */
+const PUBLIC_PATHS = [
+  "/login",
+  "/signup",
+  "/forgot-password",
+  "/reset-password",
+  "/auth/callback",
+  "/icon",
+  "/apple-icon",
+];
 
 function matchesPath(pathname: string, paths: string[]) {
   return paths.some((p) => pathname === p || pathname.startsWith(`${p}/`));

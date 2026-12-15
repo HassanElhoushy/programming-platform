@@ -5,6 +5,13 @@ import { QUESTION_TIERS } from "@/lib/types";
 /** أرقام الموبايل المصرية: 11 رقماً تبدأ بـ 010 أو 011 أو 012 أو 015 */
 export const PHONE_RE = /^01[0125][0-9]{8}$/;
 
+/** نفس قاعدة إنشاء الحساب. استرجاع كلمة السر ما يبقاش أضعف ولا أقوى منها. */
+export const passwordSchema = z
+  .string()
+  .min(8, "كلمة المرور لازم تكون 8 حروف أو أرقام على الأقل");
+
+const emailSchema = z.email("البريد الإلكتروني غير صحيح").trim().toLowerCase();
+
 export const signUpSchema = z.object({
   full_name: z
     .string()
@@ -15,15 +22,28 @@ export const signUpSchema = z.object({
     .string()
     .trim()
     .regex(PHONE_RE, "رقم الموبايل غير صحيح. اكتبه 11 رقماً يبدأ بـ 010 أو 011 أو 012 أو 015"),
-  email: z.email("البريد الإلكتروني غير صحيح").trim().toLowerCase(),
-  password: z.string().min(8, "كلمة المرور لازم تكون 8 حروف أو أرقام على الأقل"),
+  email: emailSchema,
+  password: passwordSchema,
   track: z.enum(["ar", "en"], "اختار عربي أو لغات"),
 });
 
 export const signInSchema = z.object({
-  email: z.email("البريد الإلكتروني غير صحيح").trim().toLowerCase(),
+  email: emailSchema,
   password: z.string().min(1, "اكتب كلمة المرور"),
 });
+
+export const forgotPasswordSchema = z.object({
+  email: emailSchema,
+});
+
+export const resetPasswordSchema = z
+  .object({
+    password: passwordSchema,
+    confirm: z.string().min(1, "اكتب كلمة المرور مرة تانية"),
+  })
+  .refine((value) => value.password === value.confirm, {
+    message: "كلمتين السر مش زي بعض. اكتبهم تاني.",
+  });
 
 /* ==========================================================================
    صيغة ملف استيراد الأسئلة (JSON)
