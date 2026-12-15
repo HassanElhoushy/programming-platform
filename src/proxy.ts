@@ -33,8 +33,18 @@ function matchesPath(pathname: string, paths: string[]) {
 }
 
 export default async function proxy(request: NextRequest) {
-  const { response, user } = await updateSession(request);
   const { pathname } = request.nextUrl;
+
+  /*
+   * التقرير الأسبوعي مش جلسة طالب. التوكن بيتفحص في المسار نفسه.
+   * لو سيّبناه يعدّي من هنا، الطلب من غير كوكي هيتحول لصفحة الدخول
+   * والبوت مش هيشوف 404 ولا الأعداد.
+   */
+  if (pathname === "/api/ops-summary") {
+    return NextResponse.next();
+  }
+
+  const { response, user } = await updateSession(request);
 
   const isPublic = matchesPath(pathname, PUBLIC_PATHS);
   const isAuthPage = matchesPath(pathname, AUTH_PAGES);

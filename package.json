@@ -16,6 +16,7 @@
     "check:queries": "node scripts/check-queries.mjs",
     "check:types": "tsx scripts/check-question-types.ts",
     "check:save": "node scripts/check-answer-save.mjs",
+    "check:ops": "tsx scripts/check-ops-summary.ts",
     "check:all": "npm run check && npm run check:queries && npm run check:types && npm run check:save"
   },
   "dependencies": {

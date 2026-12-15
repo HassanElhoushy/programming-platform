@@ -11,6 +11,7 @@ import "server-only";
  *   • تصفير كلمة مرور طالب من لوحة المدرّس
  *   • إصدار روابط تخزين موقّعة بعد التحقق من الصلاحية
  *   • تسجيل أحداث فتح وتحميل الملفات
+ *   • أعداد تقرير التشغيل الأسبوعي، بعد توكن الهيدر، ومن غير ما تطلع الصفوف
  */
 export function createAdminClient() {
   const secret = process.env.SUPABASE_SECRET_KEY;
