@@ -6,8 +6,8 @@ import { KeyRound, Loader2 } from "lucide-react";
 import { resetStudentPasswordAction } from "@/app/actions/admin-students";
 
 /**
- * لا يوجد "نسيت كلمة المرور" للطلبة لأننا لا نستخدم تأكيد البريد أصلاً،
- * فهذه هي طريقة الاسترجاع الوحيدة: تولّد كلمة جديدة وتبعتها للطالب بنفسك.
+ * الطالب يقدر يطلب لينك على إيميله من صفحة «نسيت كلمة السر».
+ * الزرار ده يفضل للطالب اللي الرسالة مش هتوصله: ولّد كلمة وابعتها له على واتساب.
  */
 export function ResetPassword({ studentId }: { studentId: string }) {
   const [pending, startTransition] = useTransition();

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 
 import { signInAction, type FormState } from "@/app/actions/auth";
@@ -30,9 +31,17 @@ export function LoginForm() {
       </div>
 
       <div>
-        <label className="label" htmlFor="password">
-          كلمة المرور
-        </label>
+        <div className="mb-1.5 flex items-baseline justify-between gap-3">
+          <label className="label mb-0" htmlFor="password">
+            كلمة المرور
+          </label>
+          <Link
+            href="/forgot-password"
+            className="shrink-0 text-xs font-medium text-accent underline-offset-4 hover:underline"
+          >
+            نسيت كلمة السر
+          </Link>
+        </div>
         <input
           id="password"
           name="password"

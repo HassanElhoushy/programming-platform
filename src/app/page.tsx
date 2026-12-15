@@ -7,7 +7,7 @@ import { Landing } from "./landing";
 export const metadata = {
   title: "منصة البرمجة والذكاء الاصطناعي",
   description:
-    "منصة مذاكرة وحل لمادة البرمجة والذكاء الاصطناعي، الصف الثاني الثانوي. مسار عربي ومسار لغات.",
+    "منصة مذاكرة وحل لمادة البرمجة والذكاء الاصطناعي، الصف الثاني الثانوي. مسار عربي ومسار لغات، والدرس الأول مجاني.",
 };
 
 /** نقطة الدخول: الزائر يرى التعريف، ومن له جلسة يذهب إلى مكانه من غير تسجيل خروج. */
@@ -21,6 +21,11 @@ export default async function RootPage() {
   }
 
   if (session.profile.role === "admin") redirect("/admin");
+  if (session.profile.role === "assistant") {
+    if (session.profile.status !== "active") redirect("/pending");
+    redirect("/admin/students");
+  }
+  if (session.profile.status === "pending") redirect("/content");
   if (session.profile.status !== "active") redirect("/pending");
 
   redirect("/dashboard");

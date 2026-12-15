@@ -3,9 +3,13 @@ import { notFound } from "next/navigation";
 import { ChevronRight, FileText, Play } from "lucide-react";
 
 import { ExamCard, FileRow } from "@/components/shared";
+import { StudyChat } from "@/components/study-chat";
+import { SubscribePanel } from "@/components/subscribe-panel";
 import { Badge, EmptyState, SectionTitle } from "@/components/ui/primitives";
 import { lessonPath, reviewScope, type UiLocale } from "@/lib/format";
 import { requireStudent } from "@/lib/auth";
+import { studyCopy } from "@/lib/study/copy";
+import { loadStudyPanel } from "@/lib/study/panel";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +28,23 @@ export default async function LessonPage({ params }: PageProps<"/content/[lesson
     .eq("id", lessonId)
     .maybeSingle();
 
-  if (!lesson) notFound();
+  if (!lesson) {
+    const { data: visibility } = await supabase.rpc("lesson_visibility", {
+      p_lesson_id: lessonId,
+    });
+    if (visibility === "locked" && session.profile.status === "pending") {
+      return (
+        <SubscribePanel
+          mode="trial"
+          fullName={session.profile.full_name}
+          phone={session.profile.phone}
+          track={session.profile.track}
+          email={session.email}
+        />
+      );
+    }
+    notFound();
+  }
 
   const chapter = lesson.chapters as unknown as {
     position: number;
@@ -51,6 +71,7 @@ export default async function LessonPage({ params }: PageProps<"/content/[lesson
       .is("voided_at", null),
   ]);
 
+  const study = await loadStudyPanel(supabase, session.profile, lesson.id);
   const files = filesRes.data ?? [];
   /*
    * البنك له خانته في الشريط. المحتوى هنا ملف ثم تدريب/امتحان — لو البنك
@@ -184,6 +205,31 @@ export default async function LessonPage({ params }: PageProps<"/content/[lesson
             })}
           </div>
         </section>
+      ) : null}
+
+      {study.status === "ready" ? (
+        <section className="mt-8">
+          <StudyChat
+            locale={locale}
+            lessonId={lesson.id}
+            heading={studyCopy(locale).headingLesson}
+            messages={study.panel.messages}
+            remaining={study.panel.remaining}
+            limit={study.panel.limit}
+          />
+        </section>
+      ) : null}
+
+      {session.profile.status === "pending" ? (
+        <div className="mt-8">
+          <SubscribePanel
+            mode="trial"
+            fullName={session.profile.full_name}
+            phone={session.profile.phone}
+            track={session.profile.track}
+            email={session.email}
+          />
+        </div>
       ) : null}
     </>
   );

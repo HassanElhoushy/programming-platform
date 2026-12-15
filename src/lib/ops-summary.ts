@@ -1,5 +1,8 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 
+import { dailyLimitFrom } from "@/lib/study/limits";
+import { cairoDayStart } from "@/lib/study/time";
+
 /**
  * تقرير تشغيل أسبوعي. أعداد فقط، من غير أسماء ولا إيميلات ولا موبايلات
  * ولا معرّفات. المقارنة هنا بوقت ثابت عشان طول التوكن ما يتسرّبش من زمن الرد.
@@ -162,32 +165,12 @@ export function lastCairoDays(now: Date, count: number): string[] {
   return days;
 }
 
-/** منتصف ليل القاهرة ليوم YYYY-MM-DD، كوقت UTC. */
-export function cairoMidnightIso(isoDate: string): string {
-  const probe = new Date(`${isoDate}T00:00:00Z`);
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: CAIRO,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  }).formatToParts(probe);
-  const pick = (type: Intl.DateTimeFormatPartTypes) =>
-    Number(parts.find((part) => part.type === type)?.value);
-  const asUtc = Date.UTC(
-    pick("year"),
-    pick("month") - 1,
-    pick("day"),
-    pick("hour"),
-    pick("minute"),
-    pick("second"),
-  );
-  const offsetMs = asUtc - probe.getTime();
-  const [year, month, day] = isoDate.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day) - offsetMs).toISOString();
+/**
+ * بداية يوم القاهرة لهذا التاريخ. الظهر بالتوقيت العالمي جوه اليوم نفسه
+ * سواء الفرق ساعتين أو تلاتة، وcairoDayStart هو نفس حساب حد الرسائل.
+ */
+export function cairoDayStartIso(isoDate: string): string {
+  return cairoDayStart(new Date(`${isoDate}T12:00:00.000Z`)).toISOString();
 }
 
 export function schoolYearWithin30Days(endsOn: string, todayCairo: string): boolean {
@@ -238,12 +221,9 @@ export function accessExpiringCount(input: {
   return total;
 }
 
-/** نفس سقف الدالة في قاعدة البيانات: فاضي يعني ١٥، ومن ١ لـ ١٠٠. */
+/** نفس سقف رسائل المذاكرة: فاضي يعني ١٥، ومن ١ لـ ١٠٠. */
 export function dailyMessageLimit(raw: string | undefined): number {
-  if (raw === undefined || raw.trim() === "") return 15;
-  const value = Number(raw);
-  if (!Number.isFinite(value)) return 15;
-  return Math.min(100, Math.max(1, Math.trunc(value)));
+  return dailyLimitFrom(raw);
 }
 
 export type StudyMessage = { student: string; at: string };
@@ -329,7 +309,7 @@ export async function loadOpsSummary(
   const until = new Date(now.getTime() + 30 * DAY_MS).toISOString();
   const nowIso = now.toISOString();
   const days = lastCairoDays(now, 7);
-  const cairoSince = cairoMidnightIso(days[0]);
+  const cairoSince = cairoDayStartIso(days[0]);
 
   const [
     total,

@@ -14,9 +14,9 @@ import type {
 
 /**
  * القراءة بالمفتاح السرّي بعد ما المسار يتأكد من التوكن.
- * الاستعلام head عشان الصفوف نفسها ما تتنزّلش. الجداول اللي لسه
- * مش على main اسمها متغير، عشان فحص الاستعلامات ما يطلبهاش من قاعدة
- * لسه من غير العمود.
+ * العدّ head من غير صفوف. أسماء الجداول متغير عشان قاعدة لسه ما نزلتش
+ * عليها الملفات ترجع null بدل ما تفشل الفحص، ولو الجداول موجودة العدّ حقيقي.
+ * ممنوع select لنص رسالة أو ملاحظة تصحيح أو اسم أو موبايل.
  */
 
 const PACKAGES = "student_packages";
@@ -51,9 +51,9 @@ export function createSupabaseOpsDb(admin: SupabaseClient): OpsDb {
 
     async countAttempts(filter: AttemptFilter): Promise<CountResult> {
       /*
-       * المبطل اتشال من العدّ: لو الطالب سلّم واتلغت المحاولة عشان يعيد،
-       * التسليم القديم مش شغل الأسبوع. طابور التصحيح هو status = submitted
-       * زي صفحة المدرّس.
+       * إعادة الحل تسيب المحاولة القديمة voided وتفتح واحدة جديدة.
+       * القديم مش بيتعدّ، عشان الأسبوع ما يتحسبش مرتين. طابور التصحيح
+       * هو status = submitted زي صفحة المدرّس.
        */
       let query = admin
         .from("exam_attempts")
@@ -127,11 +127,11 @@ export function createSupabaseOpsDb(admin: SupabaseClient): OpsDb {
 
     async listAiUnreviewed(page: number, pageSize: number): Promise<ListResult> {
       /*
-       * قائمة المراجعة في صفحة التصحيح: إجابة مصدرها ai، والمحاولة
-       * مش متبطلة. بنعدّ المحاولات مش الإجابات، لأن المدرّس بيفتح
-       * التسليم مرة واحدة. grade_source مش في select عشان القاعدة
-       * الحالية من غيره لسه تعدّي فحص الاستعلامات، والفلتر نفسه
-       * بيرجع null لو العمود لسه ما اتعملش.
+       * قائمة «بانتظار مراجعتك» هي grade_source = ai على محاولة مش
+       * متبطلة. جدول ai_grade_suggestions بيتساب بعد النشر، فعدّه
+       * هيكرر الدرجة المنشورة. الاقتراح اللي لسه ما اتنشرش أصلاً
+       * جوه طابور submitted. بنعدّ المحاولات مش الإجابات، ومن غير
+       * نص الملاحظة.
        */
       const from = page * pageSize;
       const { data, error } = await admin

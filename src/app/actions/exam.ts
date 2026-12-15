@@ -1,8 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 
+import { readAiConfig } from "@/lib/ai/config";
+import { autoGradeSubmittedAttempt } from "@/lib/ai/run";
 import { requireStudent } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkStorageRoom, STUDENT_BLOCK_PCT } from "@/lib/storage-quota";
@@ -39,11 +42,24 @@ export async function startExamAction(examId: string): Promise<{ error?: string 
 export async function submitExamAction(
   attemptId: string,
 ): Promise<{ error?: string }> {
-  await requireStudent();
+  const session = await requireStudent();
   const supabase = await createClient();
 
-  const { error } = await supabase.rpc("submit_exam", { p_attempt_id: attemptId });
+  const { data, error } = await supabase.rpc("submit_exam", { p_attempt_id: attemptId });
   if (error) return { error: messageFor(error) };
+
+  const hasEssay =
+    typeof data === "object" && data !== null && "has_essay" in data && data.has_essay === true;
+
+  // الإجابة اتسجلت قبل أي نداء للخدمة. لو التصحيح الآلي فشل أو اتأخر
+  // التسليم يفضل في طابور التصحيح اليدوي، ودرجة قديمة ما تتلمسش.
+  if (hasEssay && readAiConfig()) {
+    const job = autoGradeSubmittedAttempt(attemptId, session.id).catch((failure: unknown) => {
+      console.error("ai-grade", attemptId, failure instanceof Error ? failure.name : "fail");
+    });
+    after(() => job);
+    await Promise.race([job, new Promise((resolve) => setTimeout(resolve, 6500))]);
+  }
 
   redirect(`/results/${attemptId}?submitted=1`);
 }
@@ -61,6 +77,11 @@ export async function createAnswerImageUploadAction(
   questionId: string,
 ): Promise<{ path?: string; token?: string; error?: string }> {
   const session = await requireStudent();
+  if (session.profile.status === "pending") {
+    return {
+      error: "رفع الصور مش متاح غير بعد تفعيل الحساب. اكتب إجابتك بالكيبورد.",
+    };
+  }
   const supabase = await createClient();
 
   const { data: ok } = await supabase.rpc("can_write_answer", {

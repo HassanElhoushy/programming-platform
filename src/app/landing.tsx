@@ -6,6 +6,7 @@ import { LogoWordmark } from "@/components/logo";
 import { LandingField } from "./landing-field";
 import { OfferGrid } from "./landing-offer";
 import { Reveal } from "./landing-reveal";
+import { BASIC_PRICE_EGP, YOUTUBE_CHANNEL, whatsappHref } from "./offer-config";
 
 /**
  * أرقام مسار واحد، مش مجموع العربي واللغات. كل طالب يشوف مسارًا واحدًا.
@@ -20,9 +21,9 @@ const FACTS = [
 ];
 
 const STEPS = [
-  "اعمل حساب، واختار إنك طالب عربي أو لغات.",
-  "تواصل مع المدرس عشان يراجع الحساب ويفتحلك الدروس.",
-  "ابدأ من أول درس: ذاكر الشرح، وبعدين حل.",
+  "اعمل حساب، واختار مسار عربي أو لغات. الدرس الأول مجاني.",
+  `حوّل ${BASIC_PRICE_EGP} جنيه عن طريق إنستاباي أو فودافون كاش.`,
+  "ابعت صورة الإيصال على واتساب. التفعيل بعد تأكيد الدفع، وغالباً في نفس اليوم.",
 ];
 
 export function Landing() {
@@ -51,16 +52,19 @@ export function Landing() {
           </p>
           <h1 className="mt-5 text-[2.1rem] font-semibold leading-[1.12] tracking-tight text-band-ink sm:text-5xl lg:text-6xl">
             البرمجة والذكاء الاصطناعي
-            <span className="mt-2 block text-balance text-band-ink-2">
-              نظام تعليمي متكامل لضمان تفوقك في البرمجة
+            <span className="mt-2 block text-band-ink-2">
+              <span className="block">شرح وتدريب وامتحان</span>
+              <span className="mt-1 block">للمسارين العربي واللغات</span>
             </span>
           </h1>
-          <p className="mt-5 max-w-xl text-balance text-sm leading-relaxed text-band-ink-2 sm:text-base">
-            نقدم لك شرحاً دقيقاً، حصصاً تفاعلية أسبوعية، ومتابعة شخصية تقيس مستواك الحقيقي، لطلاب المسارين العربي واللغات.
+          <p className="mt-5 max-w-xl text-pretty text-sm leading-relaxed text-band-ink-2 sm:text-base">
+            الدرس الأول مجاني بعد التسجيل. الباقة الأساسية{" "}
+            <span className="tnum font-medium text-band-ink">{BASIC_PRICE_EGP}&nbsp;جنيه</span>{" "}
+            دفعة&nbsp;واحدة، وتفتح مسارك كامل لحد آخر امتحان في السنة الدراسية.
           </p>
           <div className="mt-7 flex flex-wrap gap-2">
             <Link href="/signup" className="btn btn-invert">
-              ابدأ بحساب جديد
+              ابدأ بالدرس المجاني
             </Link>
             <Link href="/login" className="btn btn-invert-ghost">
               عندي حساب
@@ -94,8 +98,8 @@ export function Landing() {
                 <p className="text-3xl font-bold tracking-tight text-slate-900">حسن الحوشي</p>
                 <p className="mt-4 text-sm leading-relaxed text-slate-600 sm:text-base">
                   خريج Computer Science ومدرب سابق في Udacity، أسّس منصة البرمجة لطلبة
-                  البكالوريا المصرية في المسارين العربي واللغات. الشرح والتدريب والامتحان،
-                  ومتابعة شخصية من المدرّس نفسه.
+                  البكالوريا المصرية في المسارين العربي واللغات. الشرح والتدريبات والامتحانات
+                  من إعداده، وعلى المنصة تذاكر وتحل وتتابع نتيجتك.
                 </p>
                 <div className="mt-6 flex flex-row flex-wrap justify-center gap-3 md:justify-start">
                   <a
@@ -113,7 +117,7 @@ export function Landing() {
                     لينكدإن
                   </a>
                   <a
-                    href="https://www.youtube.com/@EngHassanElhoushy"
+                    href={YOUTUBE_CHANNEL}
                     target="_blank"
                     rel="noreferrer"
                     className="btn border-slate-200 bg-white text-slate-900 hover:border-slate-300"
@@ -149,7 +153,7 @@ export function Landing() {
         <OfferGrid />
 
         <section className="py-20">
-          <h2 className="text-2xl font-semibold tracking-tight text-ink">إزاي تبدأ</h2>
+          <h2 className="text-3xl font-bold text-slate-900">إزاي تشترك</h2>
           <ol className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
             {STEPS.map((step, i) => (
               <Reveal key={step} as="li" delay={i * 70} className="relative">
@@ -177,12 +181,14 @@ export function Landing() {
           <div className="on-band relative overflow-hidden rounded-3xl bg-[#16212c] px-6 py-16 text-center text-white">
             <LandingField tone="dark" />
             <div className="relative z-10 mx-auto max-w-xl">
-              <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">جاهز تبدأ معانا؟</h2>
+              <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">ابدأ بالدرس الأول مجاناً</h2>
               <p className="mt-3 text-sm leading-relaxed text-white/70">
-                بعد التسجيل، المدرّس بيراجع الحساب ويفتح لك المحتوى.
+                سجّل حسابك وجرّب الدرس الأول من غير دفع. لتفعيل باقي المسار، حوّل{" "}
+                <span className="tnum">{BASIC_PRICE_EGP}</span> جنيه وابعت صورة الإيصال.
+                التفعيل بعد تأكيد الدفع، وغالباً في نفس اليوم.
               </p>
               <Link href="/signup" className="btn btn-invert mt-6">
-                انشئ حساب جديد
+                ابدأ بالدرس المجاني
               </Link>
             </div>
           </div>
@@ -199,7 +205,7 @@ export function Landing() {
           </div>
           <div className="flex flex-col items-end gap-1">
             <a
-              href="https://wa.me/201501584998"
+              href={whatsappHref()}
               target="_blank"
               rel="noreferrer"
               aria-label="للتواصل على واتساب"

@@ -13,7 +13,7 @@ import {
   addCalendarDays,
   allowOpsSummary,
   cairoDate,
-  cairoMidnightIso,
+  cairoDayStartIso,
   dailyMessageLimit,
   interpretCount,
   interpretSchoolYear,
@@ -97,7 +97,7 @@ check("هيدر طويل يترفض", !allowOpsSummary({
 }));
 
 function midnightIsCairoDay(isoDate: string): boolean {
-  const start = new Date(cairoMidnightIso(isoDate));
+  const start = new Date(cairoDayStartIso(isoDate));
   const before = new Date(start.getTime() - 1);
   return cairoDate(start) === isoDate && cairoDate(before) === addCalendarDays(isoDate, -1);
 }
@@ -348,7 +348,15 @@ while ((match = pattern.exec(adapter))) {
 }
 const allowedTables = new Set(["profiles", "exam_attempts", "answers", "platform_settings"]);
 check(
-  "فحص الاستعلامات ما يشوفش جدول لسه مش على main",
+  "الاستعلامات ما بتسحبش نص رسالة ولا ملاحظة ولا اسم",
+  !/select\(\s*"[^"]*(body|feedback|full_name|phone|email|response)/.test(adapter),
+);
+check(
+  "إعادة الحل المتبطلة مش داخلة عدّ التسليم",
+  adapter.includes('.is("voided_at", null)'),
+);
+check(
+  "فحص الاستعلامات ما يشوفش جدول اسمه متغير",
   found.length > 0 &&
     found.every((item) => allowedTables.has(item.split(" :: ")[0])) &&
     found.every((item) => !item.includes("grade_source") && !item.includes("school_year") && !item.includes("student_id")),
