@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { ExamRunner } from "./exam-runner";
 import type { RunnerQuestion } from "./question-input";
 import { StartExamButton } from "./start-exam";
+import { SubscribePanel } from "@/components/subscribe-panel";
 import { Badge, DataRow, EmptyState } from "@/components/ui/primitives";
 import { Lock } from "lucide-react";
 import {
@@ -32,7 +33,8 @@ export default async function ExamPage({ params }: PageProps<"/exams/[examId]">)
   const en = locale === "en";
   const supabase = await createClient();
 
-  // امتحان لا صلاحية عليه لا يعود من قاعدة البيانات — لا يظهر مقفولاً، بل لا يظهر.
+  // من غير صلاحية الصف ما يرجعش. طالب التجربة يشوف رسالة التفعيل
+  // عن طريق exam_visibility، من غير ما الامتحان نفسه يتقرأ.
   const { data: exam } = await supabase
     .from("exams")
     .select(
@@ -42,7 +44,23 @@ export default async function ExamPage({ params }: PageProps<"/exams/[examId]">)
     .is("archived_at", null)
     .maybeSingle();
 
-  if (!exam) notFound();
+  if (!exam) {
+    const { data: visibility } = await supabase.rpc("exam_visibility", {
+      p_exam_id: examId,
+    });
+    if (visibility === "locked" && session.profile.status === "pending") {
+      return (
+        <SubscribePanel
+          mode="trial"
+          fullName={session.profile.full_name}
+          phone={session.profile.phone}
+          track={session.profile.track}
+          email={session.email}
+        />
+      );
+    }
+    notFound();
+  }
 
   // البنك بلا محاولة: محرّك الامتحان يخوّف ويحسب مؤقّتاً. جلسته في /bank.
   if (exam.kind === "bank") {
@@ -224,6 +242,7 @@ export default async function ExamPage({ params }: PageProps<"/exams/[examId]">)
         */
         resuming={elapsed > 60}
         locale={locale}
+        allowUploads={session.profile.status !== "pending"}
       />
     </>
   );

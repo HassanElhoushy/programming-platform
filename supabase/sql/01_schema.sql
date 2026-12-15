@@ -8,7 +8,8 @@
 -- الأنواع (enums)
 -- ---------------------------------------------------------------------------
 do $$ begin
-  create type public.user_role as enum ('admin', 'student');
+  -- assistant في الآخر عشان قواعد قديمة بتضيف القيمة بـ ALTER TYPE تلحقها في الآخر.
+  create type public.user_role as enum ('admin', 'student', 'assistant');
 exception when duplicate_object then null; end $$;
 
 do $$ begin

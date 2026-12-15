@@ -77,6 +77,11 @@ export async function createAnswerImageUploadAction(
   questionId: string,
 ): Promise<{ path?: string; token?: string; error?: string }> {
   const session = await requireStudent();
+  if (session.profile.status === "pending") {
+    return {
+      error: "رفع الصور مش متاح غير بعد تفعيل الحساب. اكتب إجابتك بالكيبورد.",
+    };
+  }
   const supabase = await createClient();
 
   const { data: ok } = await supabase.rpc("can_write_answer", {
