@@ -357,8 +357,15 @@ create table if not exists public.answers (
   feedback       text,
   graded_by      uuid references public.profiles (id) on delete set null,
   graded_at      timestamptz,
+  -- null مع graded_at: تصحيح قديم قبل تمييز المصدر، ويُعامَل يدوياً فلا
+  -- يستبدله اقتراح آلي. manual: المدرّس كتبها أو اعتمدها. ai: نُشرت
+  -- ولم يراجعها إنسان بعد. انظر 36_ai_grading.sql.
+  grade_source   text,
   updated_at     timestamptz not null default now(),
-  unique (attempt_id, question_id)
+  unique (attempt_id, question_id),
+  constraint answers_grade_source_known check (
+    grade_source is null or grade_source in ('manual', 'ai')
+  )
 );
 
 create index if not exists answers_attempt_idx on public.answers (attempt_id);

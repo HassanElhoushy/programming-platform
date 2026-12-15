@@ -19,6 +19,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { AnswerResponse } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 10;
 
 /** وقت السيرفر لحظة فتح الصفحة. العدّ بعدها يمشي في المتصفح. */
 function elapsedSeconds(startedAt: string) {
