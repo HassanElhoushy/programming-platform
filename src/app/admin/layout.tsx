@@ -1,6 +1,6 @@
 import { AppShell } from "@/components/app-shell";
 import { MotionBackdrop } from "@/components/motion-backdrop";
-import { requireAdmin } from "@/lib/auth";
+import { requireStaff } from "@/lib/auth";
 import { motionBackgroundEnabled } from "@/lib/motion-background";
 
 const NAV = [
@@ -12,14 +12,24 @@ const NAV = [
   { href: "/admin/students", label: "الطلاب" },
 ];
 
+/**
+ * المدرّس يشوف اللوحة كلها. المساعد يشوف الطلبة بس.
+ * صفحات المحتوى والتصحيح والبنك جوه (teacher) وبتستدعي requireAdmin،
+ * ففتح رابطها مباشرة يرجّع المساعد هنا مش للصفحة.
+ */
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
-  const session = await requireAdmin();
+  const session = await requireStaff();
+  const isAdmin = session.profile.role === "admin";
   const motion = await motionBackgroundEnabled();
 
   return (
     <div className="relative min-h-dvh">
       <MotionBackdrop enabled={motion} />
-      <AppShell items={NAV} userName={session.profile.full_name} homeHref="/admin">
+      <AppShell
+        items={isAdmin ? NAV : [{ href: "/admin/students", label: "الطلاب" }]}
+        userName={session.profile.full_name}
+        homeHref={isAdmin ? "/admin" : "/admin/students"}
+      >
         {children}
       </AppShell>
     </div>

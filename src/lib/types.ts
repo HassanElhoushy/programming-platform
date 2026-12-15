@@ -1,5 +1,13 @@
-export type UserRole = "admin" | "student";
+export type UserRole = "admin" | "student" | "assistant";
 export type UserStatus = "pending" | "active" | "blocked";
+
+/**
+ * باقات الوصول. الأساسية تفتح محتوى مسار الطالب كله
+ * (full_access لا يعبر للمسار الآخر) لحد آخر يوم في السنة الدراسية،
+ * وهو تاريخ واحد يعدّله المدرّس. باقة بتاريخ خاص على الصف تتضاف هنا
+ * وفي package_code وفي فرع apply_student_package.
+ */
+export type PackageCode = "basic";
 export type ContentTrack = "ar" | "en";
 export type FileKind = "explanation" | "slides";
 export type ExamLevel = "basic" | "advanced";
