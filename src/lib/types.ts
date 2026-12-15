@@ -218,6 +218,8 @@ export interface ReviewQuestion {
   response: AnswerResponse;
   image_path: string | null;
   feedback: string | null;
+  /** manual: المدرّس كتبها أو اعتمدها. ai: نُشرت ولم تُراجَع. غيابه يعني لسه أو تصحيح قديم. */
+  grade_source?: "manual" | "ai" | null;
   awarded_points: number | null;
   is_correct: boolean | null;
   correct: CorrectKey;

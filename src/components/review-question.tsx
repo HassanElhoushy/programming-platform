@@ -145,7 +145,20 @@ export function ReviewQuestionCard({
 
       {question.feedback ? (
         <div className="divider mt-4 pt-3">
-          <p className="mb-1 text-xs font-medium text-ink-2">{en ? "Teacher's notes" : "ملاحظات المدرّس"}</p>
+          <div className="mb-1 flex flex-wrap items-center gap-2">
+            <p className="text-xs font-medium text-ink-2">
+              {question.grade_source === "ai"
+                ? en
+                  ? "Notes"
+                  : "ملاحظات"
+                : en
+                  ? "Teacher's notes"
+                  : "ملاحظات المدرّس"}
+            </p>
+            {question.grade_source === "ai" ? (
+              <Badge tone="wait">{en ? "Marked by AI" : "تصحيح بالذكاء الاصطناعي"}</Badge>
+            ) : null}
+          </div>
           <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink">
             {question.feedback}
           </p>

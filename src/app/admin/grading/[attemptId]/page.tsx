@@ -6,6 +6,9 @@ import { GradingForm } from "./grading-form";
 import { OverrideScore } from "./override-score";
 import { ReviewQuestionCard } from "@/components/review-question";
 import { Badge, DataRow, SectionTitle } from "@/components/ui/primitives";
+import { aiAvailability } from "@/lib/ai/config";
+import { prepareAttempt } from "@/lib/ai/run";
+import { loadAiGradingMode } from "@/lib/ai/settings";
 import {
   formatDateTime,
   formatDuration,
@@ -16,6 +19,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { AttemptReview } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 10;
 
 export default async function GradeAttemptPage({
   params,
@@ -29,8 +33,7 @@ export default async function GradeAttemptPage({
 
   if (error || !data) notFound();
 
-  const review = data as AttemptReview;
-  const { attempt, exam, questions } = review;
+  let review = data as AttemptReview;
 
   // تسمية المفتاح إجبارية: exam_attempts مرتبط بـ profiles عبر student_id
   // وعبر voided_by، فترك الاسم مجرداً يجعل PostgREST يرفض الاستعلام.
@@ -45,9 +48,57 @@ export default async function GradeAttemptPage({
     phone: string;
   } | null;
 
+  const availability = aiAvailability();
+  const gradingMode = availability === "ready" ? await loadAiGradingMode() : "unavailable";
+  const aiMode = availability === "ready" && gradingMode !== "unavailable" ? gradingMode : null;
+
+  const suggestionMap: Record<string, { awarded_points: number; feedback: string }> = {};
+  let prepareError: string | null = null;
+  if (aiMode) {
+    const { data: suggestionRows } = await supabase
+      .from("ai_grade_suggestions")
+      .select("question_id, awarded_points, feedback")
+      .eq("attempt_id", attemptId);
+    for (const row of suggestionRows ?? []) {
+      suggestionMap[row.question_id] = {
+        awarded_points: Number(row.awarded_points),
+        feedback: row.feedback ?? "",
+      };
+    }
+
+    const pending = review.questions.filter((question) => {
+      if (question.type !== "essay" || question.awarded_points !== null) return false;
+      const text =
+        question.response && "text" in question.response ? question.response.text.trim() : "";
+      if (!text && question.image_path) return false;
+      if (aiMode === "suggest" && suggestionMap[question.id]) return false;
+      return true;
+    });
+
+    if (pending.length > 0) {
+      const result = await prepareAttempt(attemptId, { force: false, publish: "from-setting" });
+      if ("error" in result) {
+        prepareError = result.error;
+      } else {
+        for (const row of result.suggestions) {
+          suggestionMap[row.question_id] = {
+            awarded_points: row.awarded_points,
+            feedback: row.feedback,
+          };
+        }
+        if (result.published) {
+          const again = await supabase.rpc("get_attempt_review", { p_attempt_id: attemptId });
+          if (again.data) review = again.data as AttemptReview;
+        }
+      }
+    }
+  }
+
+  const { attempt, exam, questions } = review;
   const essays = questions.filter((q) => q.type === "essay");
   const objective = questions.filter((q) => q.type !== "essay");
   const alreadyGraded = attempt.status === "graded";
+  const aiUnreviewed = essays.some((question) => question.grade_source === "ai");
 
   return (
     <>
@@ -72,6 +123,7 @@ export default async function GradeAttemptPage({
           ) : (
             <Badge tone="wait">بانتظار التصحيح</Badge>
           )}
+          {aiUnreviewed ? <Badge tone="wait">ذكاء اصطناعي — بانتظار مراجعتك</Badge> : null}
           {attempt.exceeded_duration ? <Badge tone="muted">تجاوز الوقت</Badge> : null}
         </div>
         {profile?.phone ? (
@@ -104,6 +156,17 @@ export default async function GradeAttemptPage({
         </div>
       </div>
 
+      {availability === "incomplete" ? (
+        <p className="mb-4 text-xs leading-relaxed text-ink-3">
+          الذكاء الاصطناعي ناقص عنوان الخدمة أو اسم الموديل. التصحيح هنا يدوي زي الأول.
+        </p>
+      ) : null}
+      {availability === "ready" && gradingMode === "unavailable" ? (
+        <p className="mb-4 text-xs leading-relaxed text-ink-3">
+          تحديث قاعدة البيانات لسه ما اتطبّقش. شغّل ملف SQL رقم ٣٢. التصحيح هنا يدوي لحد ما تعمله.
+        </p>
+      ) : null}
+
       {essays.length > 0 ? (
         <section className="mb-8">
           <SectionTitle>الأسئلة المقالية</SectionTitle>
@@ -111,6 +174,9 @@ export default async function GradeAttemptPage({
             attemptId={attemptId}
             questions={essays}
             alreadyGraded={alreadyGraded}
+            mode={aiMode}
+            suggestions={suggestionMap}
+            initialError={prepareError}
           />
         </section>
       ) : (
