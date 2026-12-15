@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "check:sql": "node supabase/check-sql.mjs",
     "check:year": "tsx --test scripts/check-school-year.ts",
-    "check": "npm run typecheck && npm run lint && npm run check:sql && npm run check:year",
+    "check:study": "tsx scripts/check-study-assistant.ts",
+    "check": "npm run typecheck && npm run lint && npm run check:sql && npm run check:year && npm run check:study",
     "check:queries": "node scripts/check-queries.mjs",
     "check:types": "tsx scripts/check-question-types.ts",
     "check:save": "node scripts/check-answer-save.mjs",
@@ -27,6 +28,7 @@
     "react-dom": "19.2.8",
     "server-only": "0.0.1",
     "tailwind-merge": "3.6.0",
+    "unpdf": "3.1.0",
     "zod": "4.5.2"
   },
   "devDependencies": {
