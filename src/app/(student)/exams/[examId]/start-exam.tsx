@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { AlertTriangle, Loader2, PlayCircle } from "lucide-react";
 
 import { startExamAction } from "@/app/actions/exam";
-import { kindDefinite, type UiLocale } from "@/lib/format";
+import { extraAttemptsLeftLabel, kindDefinite, type UiLocale } from "@/lib/format";
 import type { ExamKind } from "@/lib/types";
 
 /**
@@ -23,11 +23,14 @@ export function StartExamButton({
   kind,
   durationMinutes,
   locale = "ar",
+  extraLeft = null,
 }: {
   examId: string;
   kind: ExamKind;
   durationMinutes: number | null;
   locale?: UiLocale;
+  /** null يعني الحد لسه مش معروف، فنسيب نص «محاولة واحدة». */
+  extraLeft?: number | null;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -37,6 +40,7 @@ export function StartExamButton({
   const noun = kindDefinite(kind, locale);
   const en = locale === "en";
   const isExam = kind === "exam";
+  const canRetake = extraLeft != null && extraLeft > 0;
 
   function start() {
     setError(null);
@@ -89,20 +93,31 @@ export function StartExamButton({
           </p>
 
           <ul className="mt-2 flex list-disc flex-col gap-1.5 ps-4 text-sm leading-relaxed text-ink-2">
+            {canRetake ? (
+              <li>
+                <span className="font-medium text-ink">
+                  {extraAttemptsLeftLabel(extraLeft ?? 0, locale)}.
+                </span>{" "}
+                {en
+                  ? "After you submit, you can retake until those run out. The new score replaces the old one."
+                  : "بعد التسليم تقدر تعيد لحد ما يخلصوا. الدرجة الجديدة بتحل محل القديمة."}
+              </li>
+            ) : (
+              <li>
+                <span className="font-medium text-ink">
+                  {en ? "You only get one attempt." : "عندك محاولة واحدة بس."}
+                </span>{" "}
+                {en ? "The moment you press start, you have started." : "أول ما تدوس ابدأ، تكون بدأت فعلاً."}
+              </li>
+            )}
             <li>
-              <span className="font-medium text-ink">
-                {en ? "You only get one attempt." : "عندك محاولة واحدة بس."}
-              </span>{" "}
-              {en ? "The moment you press start, you have started." : "أول ما تدوس ابدأ، تكون بدأت فعلاً."}
-            </li>
-            <li>
-              {en
-                ? "If you close the page or the connection drops, you come back and continue from the same place with your answers, but "
-                : "لو قفلت الصفحة أو النت قطع، هترجع تكمّل من نفس المكان بإجاباتك — بس "}
-              <span className="font-medium text-ink">
-                {en ? "you cannot start over" : "مش هتقدر تبدأ من الأول"}
-              </span>
-              {en ? "." : "."}
+              {canRetake
+                ? en
+                  ? "If you close the page or the connection drops, you come back and continue this attempt. A new one starts only after you submit and retake."
+                  : "لو قفلت الصفحة أو النت قطع، هترجع تكمّل المحاولة دي. محاولة جديدة بتبدأ لما تسلّم وتعيد."
+                : en
+                  ? "If you close the page or the connection drops, you come back and continue from the same place with your answers, but you cannot start over."
+                  : "لو قفلت الصفحة أو النت قطع، هترجع تكمّل من نفس المكان بإجاباتك — بس مش هتقدر تبدأ من الأول."}
             </li>
             {durationMinutes ? (
               <li>
@@ -111,7 +126,7 @@ export function StartExamButton({
                   : `الوقت (${durationMinutes} دقيقة) بيبدأ من دلوقتي ومش بيقف لو خرجت.`}
               </li>
             ) : null}
-            {isExam ? (
+            {isExam && !canRetake ? (
               <li>
                 {en
                   ? "If something really goes wrong, only your teacher can open it for you again."

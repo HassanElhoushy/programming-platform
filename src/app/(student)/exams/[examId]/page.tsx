@@ -8,6 +8,7 @@ import { Lock } from "lucide-react";
 import {
   examKindLabel,
   examLevelLabel,
+  extraAttemptsLeftLabel,
   formatPoints,
   kindDefinite,
   lessonPath,
@@ -82,6 +83,17 @@ export default async function ExamPage({ params }: PageProps<"/exams/[examId]">)
   /* شاشة ما قبل البدء                                                   */
   /* ------------------------------------------------------------------ */
   if (!attempt) {
+    let extraLeft: number | null = null;
+    if (exam.is_open) {
+      const { data: left, error: leftError } = await supabase.rpc("extra_attempts_left", {
+        p_exam_id: exam.id,
+      });
+      const parsed = typeof left === "number" ? left : Number(left);
+      if (!leftError && left != null && Number.isInteger(parsed) && parsed >= 0) {
+        extraLeft = parsed;
+      }
+    }
+
     return (
       <>
         <p className="text-xs text-ink-3">{crumb}</p>
@@ -127,13 +139,20 @@ export default async function ExamPage({ params }: PageProps<"/exams/[examId]">)
                     ? " If the time runs out it does not close. You can continue, and your teacher will see how long you took."
                     : " ولو الوقت خلص مش هيتقفل، هتكمّل عادي والمدرّس هيشوف الوقت اللي أخدته."
                   : ""}{" "}
-                {en ? "After you submit, you cannot answer again." : "لما تسلّم مش هتقدر تحل تاني."}
+                {extraLeft != null && extraLeft > 0
+                  ? en
+                    ? ` After you submit you can retake. ${extraAttemptsLeftLabel(extraLeft, "en")}. The new score replaces the old one.`
+                    : ` لما تسلّم تقدر تعيد. ${extraAttemptsLeftLabel(extraLeft)}. الدرجة الجديدة هي اللي تتحسب.`
+                  : en
+                    ? " After you submit, you cannot answer again."
+                    : " لما تسلّم مش هتقدر تحل تاني."}
               </p>
               <StartExamButton
                 examId={exam.id}
                 kind={exam.kind}
                 durationMinutes={exam.duration_minutes}
                 locale={locale}
+                extraLeft={extraLeft}
               />
             </div>
           </div>

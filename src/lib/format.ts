@@ -437,6 +437,19 @@ export function choiceShortLabel(body: string): string {
  * بين قوسين حتى يراها الطالب وهو بيقرأ، من غير ما يفتح القائمة.
  * لو النص فيه القائمة بالفعل (اتخزّنت في القاعدة) مش هتتكرر.
  */
+/** المحاولات الزيادة المتبقية فوق المحاولة الحالية. */
+export function extraAttemptsLeftLabel(left: number, locale: UiLocale = "ar"): string {
+  if (locale === "en") {
+    if (left === 0) return "No retakes left";
+    if (left === 1) return "1 retake left";
+    return `${left} retakes left`;
+  }
+  if (left === 0) return "مفيش محاولات زيادة";
+  if (left === 1) return "باقي لك محاولة واحدة";
+  if (left === 2) return "باقي لك محاولتين";
+  return `باقي لك ${left} محاولات`;
+}
+
 export function withChoiceList(
   type: string,
   body: string,
