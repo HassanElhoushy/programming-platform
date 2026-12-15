@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft, Layers } from "lucide-react";
 
+import { SubscribePanel } from "@/components/subscribe-panel";
 import { EmptyState, PageHeader, QueryError } from "@/components/ui/primitives";
 import { bankChapterHint, bankChapterName, bankLessonTitle, lessonName, reviewScope, type UiLocale } from "@/lib/format";
 import { requireStudent } from "@/lib/auth";
@@ -114,6 +115,23 @@ export default async function BankPage() {
   const session = await requireStudent();
   const locale: UiLocale = session.profile.track === "en" ? "en" : "ar";
   const en = locale === "en";
+  if (session.profile.status === "pending") {
+    return (
+      <>
+        <PageHeader
+          title={en ? "Question bank" : "بنك الأسئلة"}
+          subtitle={en ? "Opens when the account is activated" : "بيفتح مع تفعيل الحساب"}
+        />
+        <SubscribePanel
+          mode="trial"
+          fullName={session.profile.full_name}
+          phone={session.profile.phone}
+          track={session.profile.track}
+          email={session.email}
+        />
+      </>
+    );
+  }
   const supabase = await createClient();
 
   const [banksRes, progressRes] = await Promise.all([

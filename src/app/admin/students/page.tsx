@@ -1,8 +1,13 @@
 import Link from "next/link";
 import { ChevronLeft, Users } from "lucide-react";
 
-import { Badge, EmptyState, PageHeader } from "@/components/ui/primitives";
+import { setAssistantRoleAction } from "@/app/actions/admin-students";
+import { SchoolYearForm } from "./school-year-form";
+import { ActionButton } from "@/components/action-button";
+import { Badge, EmptyState, PageHeader, QueryError, SectionTitle } from "@/components/ui/primitives";
+import { requireStaff } from "@/lib/auth";
 import { formatDate, formatDateTime } from "@/lib/format";
+import { readSchoolYear } from "@/lib/school-year";
 import { createClient } from "@/lib/supabase/server";
 import type { UserStatus } from "@/lib/types";
 
@@ -25,6 +30,9 @@ const STATUS_BADGE: Record<UserStatus, { tone: "ok" | "wait" | "bad"; label: str
 export default async function StudentsPage({
   searchParams,
 }: PageProps<"/admin/students">) {
+  const session = await requireStaff();
+  const isAdmin = session.profile.role === "admin";
+  const schoolYear = isAdmin ? await readSchoolYear() : null;
   const { filter } = await searchParams;
   const active = typeof filter === "string" ? filter : "all";
 
@@ -40,12 +48,90 @@ export default async function StudentsPage({
     query = query.eq("status", active);
   }
 
-  const { data } = await query;
-  const students = data ?? [];
+  const [studentsRes, assistantsRes] = await Promise.all([
+    query,
+    isAdmin
+      ? supabase
+          .from("profiles")
+          .select("id, full_name, phone, last_seen_at")
+          .eq("role", "assistant")
+          .order("full_name")
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+
+  if (studentsRes.error || assistantsRes.error) {
+    return (
+      <>
+        <PageHeader title="الطلاب" subtitle="الحسابات المسجّلة وصلاحياتها" />
+        <QueryError message={studentsRes.error?.message ?? assistantsRes.error?.message} />
+      </>
+    );
+  }
+
+  const students = studentsRes.data ?? [];
+  const assistants = assistantsRes.data ?? [];
 
   return (
     <>
-      <PageHeader title="الطلاب" subtitle="الحسابات المسجّلة وصلاحياتها" />
+      <PageHeader
+        title="الطلاب"
+        subtitle={
+          isAdmin
+            ? "الحسابات المسجّلة وصلاحياتها"
+            : "فعّل الباقة الأساسية من صفحة الطالب، أو أوقف الحساب"
+        }
+      />
+
+      {isAdmin && schoolYear?.error ? (
+        <p className="mb-8 text-sm leading-relaxed text-ink-2">
+          مش قادرين نقرأ آخر يوم في السنة. لو ملف الترحيل لسه متطبقش، شغّله الأول.
+        </p>
+      ) : null}
+      {isAdmin && schoolYear && !schoolYear.error ? (
+        <SchoolYearForm endsOn={schoolYear.endsOn} />
+      ) : null}
+
+      {isAdmin ? (
+        <section className="mb-8">
+          <SectionTitle>المساعدون</SectionTitle>
+          {assistants.length === 0 ? (
+            <p className="text-sm leading-relaxed text-ink-3">
+              لسه مفيش مساعد. افتح صفحة طالب واختر «خلّيه مساعد». هيشوف الطلبة بس،
+              ومش هيقدر يعدّل الدروس ولا الدرجات.
+            </p>
+          ) : (
+            <div className="flex flex-col gap-2">
+              {assistants.map((assistant) => (
+                <div
+                  key={assistant.id}
+                  className="card flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-ink">
+                      {assistant.full_name}
+                    </p>
+                    <p dir="ltr" className="tnum mt-0.5 text-right text-xs text-ink-3">
+                      {assistant.phone}
+                    </p>
+                    <p className="tnum mt-1 text-xs text-ink-3">
+                      {assistant.last_seen_at
+                        ? `آخر دخول ${formatDateTime(assistant.last_seen_at)}`
+                        : "ما دخلش بعد"}
+                    </p>
+                  </div>
+                  <ActionButton
+                    action={setAssistantRoleAction.bind(null, assistant.id, false)}
+                    className="btn btn-secondary text-xs"
+                    confirm="هيترجع حساب طالب موقوف، ومش هيقدر يفتح صفحة الطلبة ولا المحتوى. لو حابب تفعّله كطالب بعد كده، افتح صفحته وفعّل الباقة. درجاته هتفضل محفوظة."
+                  >
+                    ارجعه طالب
+                  </ActionButton>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      ) : null}
 
       <div className="-mx-4 mb-4 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div className="flex min-w-max items-center gap-1">
@@ -73,7 +159,11 @@ export default async function StudentsPage({
         <EmptyState
           icon={Users}
           title="مفيش طلبة في القائمة دي"
-          hint="الطلبة بيسجّلوا بنفسهم من صفحة التسجيل، وبيظهروا هنا بانتظار موافقتك."
+          hint={
+            isAdmin
+              ? "الطلبة بيسجّلوا بنفسهم من صفحة التسجيل، وبيظهروا هنا بانتظار موافقتك."
+              : "الطلبة بيسجّلوا بنفسهم، وبيظهروا هنا بانتظار تفعيل الباقة."
+          }
         />
       ) : (
         <div className="flex flex-col gap-2">

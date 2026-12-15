@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ChevronRight, FileText, Play } from "lucide-react";
 
 import { ExamCard, FileRow } from "@/components/shared";
+import { SubscribePanel } from "@/components/subscribe-panel";
 import { Badge, EmptyState, SectionTitle } from "@/components/ui/primitives";
 import { lessonPath, reviewScope, type UiLocale } from "@/lib/format";
 import { requireStudent } from "@/lib/auth";
@@ -24,7 +25,23 @@ export default async function LessonPage({ params }: PageProps<"/content/[lesson
     .eq("id", lessonId)
     .maybeSingle();
 
-  if (!lesson) notFound();
+  if (!lesson) {
+    const { data: visibility } = await supabase.rpc("lesson_visibility", {
+      p_lesson_id: lessonId,
+    });
+    if (visibility === "locked" && session.profile.status === "pending") {
+      return (
+        <SubscribePanel
+          mode="trial"
+          fullName={session.profile.full_name}
+          phone={session.profile.phone}
+          track={session.profile.track}
+          email={session.email}
+        />
+      );
+    }
+    notFound();
+  }
 
   const chapter = lesson.chapters as unknown as {
     position: number;
@@ -184,6 +201,18 @@ export default async function LessonPage({ params }: PageProps<"/content/[lesson
             })}
           </div>
         </section>
+      ) : null}
+
+      {session.profile.status === "pending" ? (
+        <div className="mt-8">
+          <SubscribePanel
+            mode="trial"
+            fullName={session.profile.full_name}
+            phone={session.profile.phone}
+            track={session.profile.track}
+            email={session.email}
+          />
+        </div>
       ) : null}
     </>
   );

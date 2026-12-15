@@ -75,20 +75,38 @@ export async function requireStudent(): Promise<SessionUser> {
 
   if (!session) redirect((await hasOrphanSession()) ? "/pending" : "/login");
   if (session.profile.role === "admin") redirect("/admin");
-  if (session.profile.status !== "active") redirect("/pending");
+  if (session.profile.role === "assistant") redirect("/admin/students");
+  // الموقوف يرجع لصفحة الانتظار. اللي لسه pending يدخل المنصة
+  // عشان يجرب الدرس الأول، وباقي المنهج يتقفل من قاعدة البيانات.
+  if (session.profile.status === "blocked") redirect("/pending");
+  if (session.profile.status !== "active" && session.profile.status !== "pending") {
+    redirect("/pending");
+  }
 
   await recordPresence(session.profile);
   return session;
 }
 
-/** يضمن أن المستخدم هو المدرّس. */
-export async function requireAdmin(): Promise<SessionUser> {
+/**
+ * مدرّس أو مساعد شغّال. المساعد يصل لصفحات الطلبة بس،
+ * وباقي لوحة المدرّس ترفضه في requireAdmin.
+ */
+export async function requireStaff(): Promise<SessionUser> {
   const session = await getSessionUser();
 
   if (!session) redirect((await hasOrphanSession()) ? "/pending" : "/login");
-  if (session.profile.role !== "admin" || session.profile.status !== "active") {
-    redirect("/");
-  }
 
+  const role = session.profile.role;
+  const staff = role === "admin" || role === "assistant";
+  if (!staff || session.profile.status !== "active") redirect("/");
+
+  if (role === "assistant") await recordPresence(session.profile);
+  return session;
+}
+
+/** يضمن أن المستخدم هو المدرّس. المساعد يروح لقائمة الطلبة. */
+export async function requireAdmin(): Promise<SessionUser> {
+  const session = await requireStaff();
+  if (session.profile.role !== "admin") redirect("/admin/students");
   return session;
 }

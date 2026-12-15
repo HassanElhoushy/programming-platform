@@ -9,13 +9,17 @@ import {
 import { ResetPassword } from "./reset-password";
 import { StudentBankSection } from "./bank-section";
 import {
+  setAssistantRoleAction,
   setFullAccessAction,
   setStudentStatusAction,
   setStudentTrackAction,
   voidAttemptAction,
 } from "@/app/actions/admin-students";
+import { PackageCard } from "../package-card";
 import { ActionButton } from "@/components/action-button";
-import { Badge, DataRow, Fold, SectionTitle } from "@/components/ui/primitives";
+import { Badge, DataRow, Fold, QueryError, SectionTitle } from "@/components/ui/primitives";
+import { requireStaff } from "@/lib/auth";
+import { readSchoolYear } from "@/lib/school-year";
 import {
   formatDate,
   formatDateTime,
@@ -25,7 +29,7 @@ import {
   percentage,
 } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
-import type { UserStatus } from "@/lib/types";
+import type { ContentTrack, UserStatus } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -45,16 +49,59 @@ interface LessonRow {
 export default async function StudentDetailPage({
   params,
 }: PageProps<"/admin/students/[studentId]">) {
+  const session = await requireStaff();
+  const isAdmin = session.profile.role === "admin";
   const { studentId } = await params;
   const supabase = await createClient();
 
-  const { data: student } = await supabase
+  const { data: student, error: studentError } = await supabase
     .from("profiles")
     .select("id, full_name, phone, status, full_access, track, created_at, last_seen_at, role")
     .eq("id", studentId)
     .maybeSingle();
 
+  if (studentError) {
+    return (
+      <>
+        <BackLink />
+        <QueryError message={studentError.message} />
+      </>
+    );
+  }
+
   if (!student || student.role !== "student") notFound();
+
+  const status = student.status as UserStatus;
+  const track = student.track as ContentTrack;
+  const badge = STATUS_BADGE[status];
+  const lastSeen = student.last_seen_at;
+  const schoolYear = await readSchoolYear();
+
+  if (!isAdmin) {
+    return (
+      <>
+        <BackLink />
+        <StudentHeading
+          name={student.full_name}
+          phone={student.phone}
+          createdAt={student.created_at}
+          lastSeen={lastSeen}
+          badge={badge}
+          fullAccess={student.full_access}
+          track={track}
+        />
+        <PackageCard
+          studentId={studentId}
+          status={status}
+          fullAccess={student.full_access}
+          track={track}
+          showGranularHint={false}
+          endsOn={schoolYear.endsOn}
+          yearError={schoolYear.error}
+        />
+      </>
+    );
+  }
 
   const [chaptersRes, filesRes, examsRes, permsRes, eventsRes, attemptsRes] =
     await Promise.all([
@@ -148,42 +195,33 @@ export default async function StudentDetailPage({
   );
 
   const attempts = attemptsRes.data ?? [];
-  const badge = STATUS_BADGE[student.status as UserStatus];
-  const lastSeen = student.last_seen_at;
 
   return (
     <>
-      <Link
-        href="/admin/students"
-        className="mb-4 inline-flex items-center gap-1 text-sm text-ink-2 hover:text-ink"
-      >
-        <ChevronRight className="size-4" strokeWidth={1.5} />
-        الطلاب
-      </Link>
+      <BackLink />
+      <StudentHeading
+        name={student.full_name}
+        phone={student.phone}
+        createdAt={student.created_at}
+        lastSeen={lastSeen}
+        badge={badge}
+        fullAccess={student.full_access}
+        track={track}
+      />
 
-      <div className="mb-6">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-xl font-semibold text-ink sm:text-2xl">
-            {student.full_name}
-          </h1>
-          <Badge tone={badge.tone}>{badge.label}</Badge>
-          {student.full_access ? <Badge tone="accent">كل الصلاحيات</Badge> : null}
-          <Badge tone="muted">{student.track === "en" ? "لغات" : "عربي"}</Badge>
-        </div>
-        <p dir="ltr" className="tnum mt-1 text-right text-sm text-ink-2">
-          {student.phone}
-        </p>
-        <p className="tnum mt-0.5 text-xs text-ink-3">
-          سجّل في {formatDate(student.created_at)}
-          {lastSeen
-            ? ` · آخر دخول ${formatDateTime(lastSeen)}`
-            : " · ما دخلش بعد"}
-        </p>
-      </div>
+      <PackageCard
+        studentId={studentId}
+        status={status}
+        fullAccess={student.full_access}
+        track={track}
+        showGranularHint
+        endsOn={schoolYear.endsOn}
+        yearError={schoolYear.error}
+      />
 
       {/* ------------------------------------------------------------- */}
       <section className="mb-8">
-        <SectionTitle>الحساب</SectionTitle>
+        <SectionTitle>تحكم تفصيلي</SectionTitle>
 
         <div className="card flex flex-col gap-4 px-4 py-4 sm:px-5">
           <div>
@@ -428,6 +466,71 @@ export default async function StudentDetailPage({
           </div>
         )}
       </Fold>
+
+      <section className="mb-8">
+        <SectionTitle>دور المساعد</SectionTitle>
+        <div className="card flex flex-col gap-3 px-4 py-4 sm:px-5">
+          <p className="text-sm leading-relaxed text-ink-2">
+            المساعد يدخل على قائمة الطلبة ويفعّل الباقة أو يوقفها. مش بيشوف التصحيح
+            ولا الدروس ولا بنك الأسئلة، ومش يقدر يمسح حاجة ولا يغيّر الأدوار.
+          </p>
+          <ActionButton
+            action={setAssistantRoleAction.bind(null, studentId, true)}
+            className="btn btn-secondary"
+            confirm="الحساب ده هيقدر يفعّل الطلبة ويسحب الباقة بس. مش هيشوف التصحيح ولا المحتوى، ومش هيفضل طالب."
+          >
+            خلّيه مساعد
+          </ActionButton>
+        </div>
+      </section>
     </>
+  );
+}
+
+function BackLink() {
+  return (
+    <Link
+      href="/admin/students"
+      className="mb-4 inline-flex items-center gap-1 text-sm text-ink-2 hover:text-ink"
+    >
+      <ChevronRight className="size-4" strokeWidth={1.5} />
+      الطلاب
+    </Link>
+  );
+}
+
+function StudentHeading({
+  name,
+  phone,
+  createdAt,
+  lastSeen,
+  badge,
+  fullAccess,
+  track,
+}: {
+  name: string;
+  phone: string;
+  createdAt: string;
+  lastSeen: string | null;
+  badge: { tone: "ok" | "wait" | "bad"; label: string };
+  fullAccess: boolean;
+  track: ContentTrack;
+}) {
+  return (
+    <div className="mb-6">
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="text-xl font-semibold text-ink sm:text-2xl">{name}</h1>
+        <Badge tone={badge.tone}>{badge.label}</Badge>
+        {fullAccess ? <Badge tone="accent">كل الصلاحيات</Badge> : null}
+        <Badge tone="muted">{track === "en" ? "لغات" : "عربي"}</Badge>
+      </div>
+      <p dir="ltr" className="tnum mt-1 text-right text-sm text-ink-2">
+        {phone}
+      </p>
+      <p className="tnum mt-0.5 text-xs text-ink-3">
+        سجّل في {formatDate(createdAt)}
+        {lastSeen ? ` · آخر دخول ${formatDateTime(lastSeen)}` : " · ما دخلش بعد"}
+      </p>
+    </div>
   );
 }
