@@ -37,7 +37,7 @@ export interface PrepareOk {
 }
 
 const MIGRATION =
-  "تحديث قاعدة البيانات لسه ما اتطبّقش. شغّل ملف SQL رقم ٣٢، والتصحيح اليدوي شغال لحد ما تعمله.";
+  "تحديث قاعدة البيانات لسه ما اتطبّقش. شغّل ملف SQL رقم ٣٦ بعد الملفات ٣٢ إلى ٣٥، والتصحيح اليدوي شغال لحد ما تعمله.";
 
 function failureText(reason: ChatFailure): string {
   if (reason === "timeout") {

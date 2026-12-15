@@ -163,7 +163,8 @@ export default async function GradeAttemptPage({
       ) : null}
       {availability === "ready" && gradingMode === "unavailable" ? (
         <p className="mb-4 text-xs leading-relaxed text-ink-3">
-          تحديث قاعدة البيانات لسه ما اتطبّقش. شغّل ملف SQL رقم ٣٢. التصحيح هنا يدوي لحد ما تعمله.
+          تحديث قاعدة البيانات لسه ما اتطبّقش. شغّل ملف SQL رقم ٣٦ بعد الملفات ٣٢ إلى ٣٥.
+          التصحيح هنا يدوي لحد ما تعمله.
         </p>
       ) : null}
 

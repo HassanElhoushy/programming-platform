@@ -75,8 +75,8 @@ export function AiGradingPanel({
       <div className="card mb-4 px-4 py-3.5">
         <p className="text-sm font-medium text-ink">تصحيح المقالي بالذكاء الاصطناعي</p>
         <p className="mt-1 text-xs leading-relaxed text-ink-3">
-          المفتاح متظبط، بس تحديث قاعدة البيانات لسه ما اتطبّقش. شغّل ملف SQL رقم ٣٢.
-          لحد ما تعمله التصحيح يدوي زي الأول.
+          المفتاح متظبط، بس تحديث قاعدة البيانات لسه ما اتطبّقش. شغّل ملف SQL رقم ٣٦
+          بعد الملفات ٣٢ إلى ٣٥. لحد ما تعمله التصحيح يدوي زي الأول.
         </p>
       </div>
     );
