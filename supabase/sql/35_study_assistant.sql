@@ -1,7 +1,10 @@
 -- =============================================================================
--- منصة البرمجة — 32: مساعد المذاكرة
+-- منصة البرمجة — 35: مساعد المذاكرة
 --
--- شغّل هذا الملف بعد 31_lesson_video.sql.
+-- شغّله بعد 32_assistant_role.sql و33_assistant_check.sql و34_trial_year_check.sql
+-- لو الملفات دي موجودة. مش بيستخدم جداولها ولا دوالها (لا student_packages
+-- ولا is_assistant ولا trial_lesson_id). على قاعدة لسه عند 31_lesson_video.sql
+-- يشتغل لوحده من غيرهم.
 --
 -- الطالب المفعّل يسأل عن دروسه. النص اللي بيتبعت للنموذج هو نص ملفات
 -- الدرس بعد استخراجه، مش مفاتيح الأسئلة. question_keys لا يُقرأ من هنا
@@ -109,6 +112,9 @@ create policy study_messages_select
     or public.is_admin()
   );
 
+-- النص المستخرج للطالب المفعّل اللي الملف مفتوح له. is_active_student
+-- موجود من 02، فالحساب المعلّق ما يقراش الكاش حتى لو can_access_file
+-- اتوسّع لاحقًا لدرس التجربة.
 drop policy if exists lesson_file_text_select on public.lesson_file_text;
 create policy lesson_file_text_select
   on public.lesson_file_text
@@ -116,7 +122,10 @@ create policy lesson_file_text_select
   to authenticated
   using (
     public.is_admin()
-    or public.can_access_file(file_id)
+    or (
+      public.is_active_student()
+      and public.can_access_file(file_id)
+    )
   );
 
 
