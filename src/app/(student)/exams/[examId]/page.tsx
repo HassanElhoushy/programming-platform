@@ -241,6 +241,7 @@ export default async function ExamPage({ params }: PageProps<"/exams/[examId]">)
         */
         resuming={elapsed > 60}
         locale={locale}
+        allowUploads={session.profile.status !== "pending"}
       />
     </>
   );

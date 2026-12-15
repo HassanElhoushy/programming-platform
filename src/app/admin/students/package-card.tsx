@@ -32,7 +32,8 @@ export function PackageCard({
 }) {
   const trackName = track === "en" ? "اللغات" : "العربي";
   const packageOn = status === "active" && fullAccess;
-  const showActivate = !packageOn;
+  const assistantBlocked = !showGranularHint && status === "blocked";
+  const showActivate = !packageOn && !assistantBlocked;
   const showRevoke = status === "active" || fullAccess;
   const partial = showActivate && showRevoke;
   const open = schoolYearIsOpen(endsOn);
@@ -60,7 +61,13 @@ export function PackageCard({
       <div className="card flex flex-col gap-3 px-4 py-4 sm:px-5">
         <p className="text-sm leading-relaxed text-ink-2">{lead}</p>
 
-        {partial ? (
+        {assistantBlocked ? (
+          <p className="text-sm leading-relaxed text-ink-2">
+            الحساب ده المدرّس موقفه. المساعد يفعّل اللي مستني بس، ومش يقدر يرجّع حساب موقوف.
+          </p>
+        ) : null}
+
+        {partial && !assistantBlocked ? (
           <p className="text-xs leading-relaxed text-ink-3">
             الحساب نصه مفتوح. فعّل الباقة عشان الفتح يخلّص، أو أوقف الحساب عشان يتقفل خالص.
           </p>

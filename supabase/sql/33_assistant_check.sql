@@ -72,6 +72,7 @@ declare
   v_admin_pkg  text;
   v_delete_key text;
   v_motion_w   text;
+  v_reopen     text;
 begin
   select id into v_admin from public.profiles where role = 'admin' limit 1;
   if v_admin is null then
@@ -297,6 +298,18 @@ begin
 
   perform public.revoke_student_package(v_target, 'basic');
 
+  -- السحب يوقف الحساب. المساعد ما يرجّعوش؛ المدرّس بس.
+  begin
+    perform public.apply_student_package(v_target, 'basic');
+    v_reopen := 'نجح (خطر!)';
+  exception when others then
+    if sqlerrm like '%STUDENT_BLOCKED%' then
+      v_reopen := 'مرفوض';
+    else
+      v_reopen := sqlerrm;
+    end if;
+  end;
+
   ---------------------------------------------------------------------------
   perform set_config('role', 'postgres', true);
   perform set_config('request.jwt.claims', '', true);
@@ -351,6 +364,7 @@ begin
     ('بعد السحب: الصلاحية الشاملة اتشالت', 'false',
       (select full_access::text from public.profiles where id = v_target),
       (select full_access = false from public.profiles where id = v_target)),
+    ('المساعد يرجّع حساباً موقوفاً', 'مرفوض', v_reopen, v_reopen = 'مرفوض'),
     ('بعد السحب: الباقة متعلّمة مسحوبة', 'revoked',
       (select case when revoked_at is null then 'open' else 'revoked' end
          from public.student_packages where student_id = v_target and code = 'basic'),

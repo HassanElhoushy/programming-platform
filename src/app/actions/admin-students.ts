@@ -22,6 +22,9 @@ function mapRpcError(message: string): string {
   ) {
     return "مش لاقيين الحساب ده.";
   }
+  if (message.includes("STUDENT_BLOCKED")) {
+    return "الحساب ده المدرّس موقفه. المساعد يفعّل اللي مستني بس، ومش يقدر يرجّع حساب موقوف.";
+  }
   if (message.includes("FORBIDDEN")) return "مش مسموح لك تعمل كده.";
   if (message.includes("UNKNOWN_PACKAGE")) return "الباقة دي لسه مش متاحة.";
   return GENERIC;

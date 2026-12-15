@@ -172,6 +172,12 @@ begin
     raise exception 'NOT_A_STUDENT' using errcode = 'P0002';
   end if;
 
+  -- المساعد يفعّل المستني، ويقدر يعيد الباقة على حساب شغال.
+  -- الحساب اللي المدرّس وقفه ما يرجعش إلا المدرّس نفسه.
+  if public.is_assistant() and v_student.status = 'blocked' then
+    raise exception 'STUDENT_BLOCKED' using errcode = '42501';
+  end if;
+
   if p_package = 'basic' then
     update public.profiles
     set status = 'active',
@@ -663,6 +669,114 @@ begin
   returning * into v_attempt;
 
   return v_attempt.id;
+end;
+$$;
+
+
+-- طالب التجربة يحل التدريب، بس مقاله ما يدخلش طابور تصحيح المدرّس،
+-- وصورة الإجابة تتشال لو اتكتبت بطلب مباشر. التصحيح الآلي زي ما هو.
+create or replace function public.submit_exam(p_attempt_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_attempt   public.exam_attempts%rowtype;
+  v_exam      public.exams%rowtype;
+  v_q         record;
+  v_ans       public.answers%rowtype;
+  v_correct   boolean;
+  v_awarded   numeric(6, 2);
+  v_auto      numeric(7, 2) := 0;
+  v_total     numeric(7, 2) := 0;
+  v_has_essay boolean := false;
+  v_pending   boolean := false;
+  v_elapsed   integer;
+  v_exceeded  boolean;
+begin
+  select * into v_attempt from public.exam_attempts where id = p_attempt_id for update;
+
+  if not found then
+    raise exception 'ATTEMPT_NOT_FOUND' using errcode = 'P0002';
+  end if;
+  if v_attempt.student_id <> (select auth.uid()) then
+    raise exception 'FORBIDDEN' using errcode = '42501';
+  end if;
+  if v_attempt.voided_at is not null then
+    raise exception 'ATTEMPT_VOIDED' using errcode = '42501';
+  end if;
+  if v_attempt.status <> 'in_progress' then
+    raise exception 'ALREADY_SUBMITTED' using errcode = '42501';
+  end if;
+
+  select exists (
+    select 1 from public.profiles p
+    where p.id = v_attempt.student_id
+      and p.status = 'pending'
+  ) into v_pending;
+
+  select * into v_exam from public.exams where id = v_attempt.exam_id;
+
+  v_elapsed  := greatest(0, floor(extract(epoch from (now() - v_attempt.started_at)))::integer);
+  v_exceeded := v_exam.duration_minutes is not null
+                and v_elapsed > v_exam.duration_minutes * 60;
+
+  for v_q in
+    select q.id, q.type, q.points
+    from public.questions q
+    where q.exam_id = v_attempt.exam_id
+    order by q.position
+  loop
+    v_total := v_total + v_q.points;
+
+    if v_q.type = 'essay' then
+      v_has_essay := true;
+      continue;
+    end if;
+
+    v_ans := null;
+    select * into v_ans from public.answers
+      where attempt_id = p_attempt_id and question_id = v_q.id;
+
+    select g.is_correct, g.awarded into v_correct, v_awarded
+    from public.grade_one(v_q.id, v_ans.response) as g;
+
+    v_auto := v_auto + v_awarded;
+
+    insert into public.answers (attempt_id, question_id, response, awarded_points, is_correct, updated_at)
+    values (p_attempt_id, v_q.id, v_ans.response, v_awarded, v_correct, now())
+    on conflict (attempt_id, question_id) do update
+      set awarded_points = excluded.awarded_points,
+          is_correct     = excluded.is_correct;
+  end loop;
+
+  if v_pending then
+    update public.answers
+    set image_path = null
+    where attempt_id = p_attempt_id
+      and image_path is not null;
+    v_has_essay := false;
+  end if;
+
+  update public.exam_attempts set
+    status             = case when v_has_essay then 'submitted' else 'graded' end::public.attempt_status,
+    submitted_at       = now(),
+    time_spent_seconds = v_elapsed,
+    exceeded_duration  = v_exceeded,
+    auto_score         = v_auto,
+    manual_score       = case when v_has_essay then null else 0 end,
+    total_points       = v_total
+  where id = p_attempt_id;
+
+  return jsonb_build_object(
+    'attempt_id',        p_attempt_id,
+    'auto_score',        v_auto,
+    'total_points',      v_total,
+    'has_essay',         v_has_essay,
+    'time_spent_seconds', v_elapsed,
+    'exceeded_duration', v_exceeded
+  );
 end;
 $$;
 
