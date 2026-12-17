@@ -61,8 +61,8 @@ export function SubscribePanel({
       </h2>
       <p className="mt-1 max-w-xl text-sm leading-relaxed text-ink-2">
         {en
-          ? "The first lesson of your track is free: its video, files, and practice sets. The other lessons, exams, and the question bank open when the account is activated."
-          : "الدرس الأول في مسارك مفتوح تجربته: شرحه وملفاته وتدريباته. باقي الدروس والامتحانات وبنك الأسئلة بيفتحوا لما الحساب يتفعّل."}
+          ? "The first lesson of your track is completely open to try: its video and files, practice set, exam, and question bank. The rest of the lessons, exams, and banks open when the account is activated."
+          : "الدرس الأول في مسارك مفتوح تجربته بالكامل: فيديوه وملفاته، وتدريبه، وامتحانه، وبنك أسئلته. باقي الدروس والامتحانات وبنوك الأسئلة بتفتح لما الحساب يتفعّل."}
       </p>
 
       <div className="mt-4 border-t-[0.5px] border-line pt-4">

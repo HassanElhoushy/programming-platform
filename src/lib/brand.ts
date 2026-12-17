@@ -12,7 +12,7 @@ export const brand = {
     title: "منصة الحوشي — منصة البرمجة والذكاء الاصطناعي للصف الثاني الثانوي",
     titleTemplate: "%s | منصة الحوشي",
     description:
-      "منصة الحوشي مكان المذاكرة والحل لطلبة الصف الثاني الثانوي. منصة البرمجة والذكاء الاصطناعي للصف الثاني الثانوي (بكالوريا) فيها مسار عربي ومسار لغات، والدرس الأول مجاني.",
+      "منصة الحوشي مكان المذاكرة والحل لطلبة الصف الثاني الثانوي. منصة البرمجة والذكاء الاصطناعي للصف الثاني الثانوي (بكالوريا) فيها مسار عربي ومسار لغات، والدرس الأول مفتوح بالكامل: فيديوه وملفاته وتدريبه وامتحانه وبنك أسئلته.",
   },
   en: {
     short: "Elhoushy Platform",
@@ -20,7 +20,7 @@ export const brand = {
     title: "Elhoushy Platform — Programming & AI for 2nd Secondary",
     titleTemplate: "%s | Elhoushy Platform",
     description:
-      "Study and practice on Elhoushy Platform. Programming & AI for 2nd Secondary (Baccalaureate) includes an Arabic track and a language track, and the first lesson is free.",
+      "Study and practice on Elhoushy Platform. Programming & AI for 2nd Secondary (Baccalaureate) includes an Arabic track and a language track. Lesson 1 is completely open to try: its video and files, practice set, exam, and question bank.",
   },
 } as const;
 

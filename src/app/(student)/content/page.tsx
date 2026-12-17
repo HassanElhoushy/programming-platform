@@ -112,8 +112,8 @@ export default async function ContentPage() {
           hint={
             pending
               ? en
-                ? "When the first lesson gets a video, a file, or a practice set, it shows up here."
-                : "أول ما الدرس الأول يبقى فيه فيديو أو ملف أو تدريب، هيظهر هنا."
+                ? "When the first lesson gets a video, a file, a practice set, or an exam, it shows up here. Its question bank is on the Question bank page."
+                : "أول ما الدرس الأول يبقى فيه فيديو أو ملف أو تدريب أو امتحان، هيظهر هنا. بنك أسئلته في صفحة بنك الأسئلة."
               : en
                 ? "When your teacher opens a lesson, you will find it here with its files."
                 : "أول ما المدرّس يفتح لك درساً هتلاقيه هنا بملفاته."

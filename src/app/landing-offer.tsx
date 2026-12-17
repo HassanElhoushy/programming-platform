@@ -114,8 +114,9 @@ export function OfferGrid() {
     <section id="packages" className="py-20">
       <h2 className="text-3xl font-bold text-slate-900">الباقات</h2>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-500 sm:text-base">
-        الدرس الأول مجاني بعد التسجيل. الباقة الأساسية دفعة واحدة لحد آخر امتحان في السنة
-        الدراسية، والمميزة اشتراك شهري بيضيف الحصة الأسبوعية والمتابعة على واتساب.
+        الدرس الأول مفتوح بالكامل بعد التسجيل: فيديوه وملفاته وتدريبه وامتحانه وبنك أسئلته.
+        الباقة الأساسية دفعة واحدة لحد آخر امتحان في السنة الدراسية، والمميزة اشتراك شهري
+        بيضيف الحصة الأسبوعية والمتابعة على واتساب.
       </p>
 
       <div className="mt-10 grid grid-cols-1 items-start gap-4 md:grid-cols-2">
@@ -138,7 +139,7 @@ export function OfferGrid() {
             <FeatureList items={BASIC_FEATURES} />
             <div className="pt-6">
               <p className="text-sm leading-relaxed text-slate-600">
-                الدرس الأول مجاني بعد التسجيل، قبل أي دفع.
+                الدرس الأول مفتوح بالكامل بعد التسجيل، قبل أي دفع.
               </p>
               <Link href="/signup" className="btn btn-primary mt-4 w-full">
                 ابدأ بالدرس المجاني

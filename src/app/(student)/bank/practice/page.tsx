@@ -114,17 +114,7 @@ export default async function BankPracticePage({
 }: PageProps<"/bank/practice">) {
   const params = await searchParams;
   const sessionUser = await requireStudent();
-  if (sessionUser.profile.status === "pending") {
-    return (
-      <SubscribePanel
-        mode="trial"
-        fullName={sessionUser.profile.full_name}
-        phone={sessionUser.profile.phone}
-        track={sessionUser.profile.track}
-        email={sessionUser.email}
-      />
-    );
-  }
+  const pending = sessionUser.profile.status === "pending";
   const locale: UiLocale = sessionUser.profile.track === "en" ? "en" : "ar";
   const examParam = typeof params.exam === "string" ? params.exam : null;
   const chapterParam = typeof params.chapter === "string" ? params.chapter : null;
@@ -156,7 +146,24 @@ export default async function BankPracticePage({
   if (examParam) banksQuery = banksQuery.eq("id", examParam);
   if (lessonParam) banksQuery = banksQuery.in("lesson_id", lessonParam);
 
-  const { data: bankRows, error: banksError } = await banksQuery;
+  /*
+   * بنك واحد من الرابط: المعرّف معروف قبل ما الاستعلام يرجع، فعنوان البنك
+   * ومفاتيح الجلسة يطلعوا مع بعض. الاتنين تحت RLS. لو البنك مقفول بنرمي
+   * نتيجة الجلسة وما نعرضهاش.
+   */
+  let banksRes: Awaited<typeof banksQuery>;
+  let prefetchedPool: Awaited<ReturnType<typeof supabase.rpc>> | null = null;
+  if (examParam && !chapterParam && !lessonParam) {
+    const [banksResult, poolResult] = await Promise.all([
+      banksQuery,
+      supabase.rpc("get_bank_practice_pool", { p_exam_ids: [examParam] }),
+    ]);
+    banksRes = banksResult;
+    prefetchedPool = poolResult;
+  } else {
+    banksRes = await banksQuery;
+  }
+  const { data: bankRows, error: banksError } = banksRes;
   if (banksError) return <QueryError message={banksError.message} locale={locale} />;
 
   const banks = (bankRows ?? []).filter((b) => {
@@ -168,6 +175,17 @@ export default async function BankPracticePage({
   const bankIds = banks.map((b) => b.id);
 
   if (bankIds.length === 0) {
+    if (pending) {
+      return (
+        <SubscribePanel
+          mode="trial"
+          fullName={sessionUser.profile.full_name}
+          phone={sessionUser.profile.phone}
+          track={sessionUser.profile.track}
+          email={sessionUser.email}
+        />
+      );
+    }
     return <NothingHere review={review} locale={locale} />;
   }
 
@@ -176,7 +194,8 @@ export default async function BankPracticePage({
    * jsonb واحد عشان حدّ الألف ما يقصّش الجلسة. النص والاختيارات للخمسة
    * وعشرين اللي هيتعرضوا بس. لو الدالة مش موجودة، الصفحات القديمة.
    */
-  const poolRes = await supabase.rpc("get_bank_practice_pool", { p_exam_ids: bankIds });
+  const poolRes =
+    prefetchedPool ?? (await supabase.rpc("get_bank_practice_pool", { p_exam_ids: bankIds }));
   const pool = await resolvePracticePool({
     data: poolRes.data,
     error: poolRes.error,

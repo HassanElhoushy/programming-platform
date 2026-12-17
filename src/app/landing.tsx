@@ -29,7 +29,7 @@ async function readLandingFacts(): Promise<LandingFact[]> {
 const paymentLabels = PAYMENT_METHODS.map((method) => method.labelAr).join(" أو ");
 
 const STEPS = [
-  "اعمل حساب، واختار مسار عربي أو لغات. الدرس الأول مجاني.",
+  "اعمل حساب، واختار مسار عربي أو لغات. الدرس الأول مفتوح بالكامل: فيديوه وملفاته وتدريبه وامتحانه وبنك أسئلته.",
   `حوّل ${BASIC_PRICE_EGP} جنيه عن طريق ${paymentLabels}.`,
   "ابعت صورة الإيصال على واتساب. التفعيل بعد تأكيد الدفع، وغالباً في نفس اليوم.",
 ];
@@ -191,7 +191,7 @@ export async function Landing() {
             <div className="relative z-10 mx-auto max-w-xl">
               <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">جاهز تبدأ معانا؟</h2>
               <p className="mt-3 text-sm leading-relaxed text-white/70">
-                اعمل حساب وجرّب الدرس الأول مجاناً، وبعدها فعّل باقي المسار في أي وقت.
+                اعمل حساب وجرّب الدرس الأول بالكامل مجاناً، وبعدها فعّل باقي المسار في أي وقت.
               </p>
               <Link href="/signup" className="btn btn-invert mt-6">
                 ابدأ بالدرس المجاني

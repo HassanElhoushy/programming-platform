@@ -66,7 +66,8 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
     q: "اشترك ازاي؟",
     a: (
       <p>
-        اعمل حساب، والدرس الأول مجاني. بعدين حوّل {BASIC_PRICE_EGP} جنيه عن طريق{" "}
+        اعمل حساب، والدرس الأول مفتوح تجربته بالكامل: فيديوه وملفاته وتدريبه وامتحانه وبنك
+        أسئلته. بعدين حوّل {BASIC_PRICE_EGP} جنيه عن طريق{" "}
         {PAYMENT_METHODS.map((method) => method.labelAr).join(" أو ")}، وابعت صورة الإيصال على{" "}
         <a
           href={whatsappHref()}
