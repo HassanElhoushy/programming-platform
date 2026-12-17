@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, requireStaff } from "@/lib/auth";
 import { prepareAttempt, type PrepareError, type PrepareOk } from "@/lib/ai/run";
 import { createClient } from "@/lib/supabase/server";
 
@@ -10,7 +10,7 @@ export async function prepareAttemptAction(
   attemptId: string,
   force = false,
 ): Promise<PrepareOk | PrepareError> {
-  await requireAdmin();
+  await requireStaff();
   const result = await prepareAttempt(attemptId, { force, publish: "from-setting" });
   if ("ok" in result && result.published) {
     revalidatePath("/admin");

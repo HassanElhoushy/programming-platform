@@ -78,6 +78,14 @@ export default async function StudentDetailPage({
   const schoolYear = await readSchoolYear();
 
   if (!isAdmin) {
+    const { data: attemptRows, error: attemptsError } = await supabase
+      .from("exam_attempts")
+      .select(
+        "id, status, started_at, submitted_at, time_spent_seconds, exceeded_duration, auto_score, manual_score, total_points, voided_at, exams(title, lessons(position, kind, chapters(position, kind)))",
+      )
+      .eq("student_id", studentId)
+      .order("started_at", { ascending: false });
+
     return (
       <>
         <BackLink />
@@ -99,6 +107,15 @@ export default async function StudentDetailPage({
           endsOn={schoolYear.endsOn}
           yearError={schoolYear.error}
         />
+        {attemptsError ? (
+          <QueryError message={attemptsError.message} />
+        ) : (
+          <ExamAttempts
+            attempts={(attemptRows ?? []) as AttemptRow[]}
+            studentId={studentId}
+            allowVoid={false}
+          />
+        )}
       </>
     );
   }
@@ -320,115 +337,11 @@ export default async function StudentDetailPage({
         />
       </Fold>
 
-      {/* ------------------------------------------------------------- */}
-      <Fold
-        title="الامتحانات"
-        hint={
-          attempts.length === 0
-            ? "ما دخلش أي امتحان لسه"
-            : attempts.length === 1
-              ? "محاولة واحدة"
-              : `${attempts.length} محاولة`
-        }
-      >
-        {attempts.length === 0 ? (
-          <p className="card px-4 py-6 text-center text-sm text-ink-3">
-            ما دخلش أي امتحان لسه
-          </p>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {attempts.map((attempt) => {
-              const exam = attempt.exams as unknown as {
-                title: string;
-                lessons: { position: number; kind: string; chapters: { position: number; kind: string } | null } | null;
-              } | null;
-
-              const earned =
-                Number(attempt.auto_score ?? 0) + Number(attempt.manual_score ?? 0);
-              const graded = attempt.status === "graded";
-
-              return (
-                <div key={attempt.id} className="card px-4 py-3.5">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-xs text-ink-3">
-                        {lessonPath(
-                          exam?.lessons?.chapters?.position ?? 0,
-                          exam?.lessons?.position ?? 0,
-                          exam?.lessons?.kind,
-                          exam?.lessons?.chapters?.kind,
-                        )}
-                      </p>
-                      <p className="mt-0.5 truncate text-sm font-medium text-ink">
-                        {exam?.title}
-                      </p>
-
-                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                        {attempt.voided_at ? (
-                          <Badge tone="muted">محاولة ملغاة</Badge>
-                        ) : attempt.status === "in_progress" ? (
-                          <Badge tone="wait">تحت الحل</Badge>
-                        ) : graded ? (
-                          <Badge tone="ok">تم التصحيح</Badge>
-                        ) : (
-                          <Badge tone="wait">بانتظار التصحيح</Badge>
-                        )}
-                        {attempt.exceeded_duration ? (
-                          <Badge tone="bad">تجاوز الوقت</Badge>
-                        ) : null}
-                      </div>
-
-                      <p className="tnum mt-2 text-xs text-ink-3">
-                        بدأ {formatDateTime(attempt.started_at)}
-                        {attempt.submitted_at
-                          ? ` · سلّم ${formatDateTime(attempt.submitted_at)}`
-                          : ""}
-                        {attempt.time_spent_seconds !== null
-                          ? ` · استغرق ${formatDuration(attempt.time_spent_seconds)}`
-                          : ""}
-                      </p>
-                    </div>
-
-                    <div className="shrink-0 text-left">
-                      {graded ? (
-                        <>
-                          <p className="tnum text-sm font-semibold text-ink">
-                            {percentage(earned, attempt.total_points)}
-                          </p>
-                          <p className="tnum text-xs text-ink-3">
-                            {formatScore(earned, attempt.total_points)}
-                          </p>
-                        </>
-                      ) : null}
-                    </div>
-                  </div>
-
-                  <div className="divider mt-3 flex flex-wrap items-center gap-2 pt-3">
-                    {attempt.status !== "in_progress" && !attempt.voided_at ? (
-                      <Link
-                        href={`/admin/grading/${attempt.id}`}
-                        className="btn btn-secondary text-xs"
-                      >
-                        افتح التسليم
-                      </Link>
-                    ) : null}
-
-                    {!attempt.voided_at ? (
-                      <ActionButton
-                        action={voidAttemptAction.bind(null, attempt.id, studentId)}
-                        className="btn btn-ghost text-xs"
-                        confirm="المحاولة دي هتتلغي والطالب هيقدر يحل الامتحان من جديد. السجل القديم هيفضل محفوظ."
-                      >
-                        اسمح بإعادة المحاولة
-                      </ActionButton>
-                    ) : null}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </Fold>
+      <ExamAttempts
+        attempts={attempts as AttemptRow[]}
+        studentId={studentId}
+        allowVoid
+      />
 
       {/* ------------------------------------------------------------- */}
       <StudentBankSection studentId={studentId} />
@@ -471,19 +384,159 @@ export default async function StudentDetailPage({
         <SectionTitle>دور المساعد</SectionTitle>
         <div className="card flex flex-col gap-3 px-4 py-4 sm:px-5">
           <p className="text-sm leading-relaxed text-ink-2">
-            المساعد يدخل على قائمة الطلبة ويفعّل الباقة أو يوقفها. مش بيشوف التصحيح
-            ولا الدروس ولا بنك الأسئلة، ومش يقدر يمسح حاجة ولا يغيّر الأدوار.
+            المساعد يدخل على قائمة الطلبة والتصحيح. يفعّل الباقة أو يوقفها،
+            ويراجع المقالي ويعتمد الدرجة. مش بيشوف الدروس ولا بنك الأسئلة،
+            ومش يقدر يمسح حاجة ولا يغيّر الأدوار ولا وضع الموافقة التلقائية.
           </p>
           <ActionButton
             action={setAssistantRoleAction.bind(null, studentId, true)}
             className="btn btn-secondary"
-            confirm="الحساب ده هيقدر يفعّل الطلبة ويسحب الباقة بس. مش هيشوف التصحيح ولا المحتوى، ومش هيفضل طالب."
+            confirm="الحساب ده هيقدر يفعّل الطلبة ويسحب الباقة ويصحّح المقالي. مش هيشوف الدروس ولا بنك الأسئلة، ومش هيغيّر وضع التصحيح التلقائي، ومش هيفضل طالب."
           >
             خلّيه مساعد
           </ActionButton>
         </div>
       </section>
     </>
+  );
+}
+
+interface AttemptRow {
+  id: string;
+  status: string;
+  started_at: string;
+  submitted_at: string | null;
+  time_spent_seconds: number | null;
+  exceeded_duration: boolean;
+  auto_score: number | null;
+  manual_score: number | null;
+  total_points: number | null;
+  voided_at: string | null;
+  exams: unknown;
+}
+
+function ExamAttempts({
+  attempts,
+  studentId,
+  allowVoid,
+}: {
+  attempts: AttemptRow[];
+  studentId: string;
+  allowVoid: boolean;
+}) {
+  return (
+    <Fold
+      title="الامتحانات"
+      hint={
+        attempts.length === 0
+          ? "ما دخلش أي امتحان لسه"
+          : attempts.length === 1
+            ? "محاولة واحدة"
+            : `${attempts.length} محاولة`
+      }
+    >
+      {attempts.length === 0 ? (
+        <p className="card px-4 py-6 text-center text-sm text-ink-3">
+          ما دخلش أي امتحان لسه
+        </p>
+      ) : (
+        <div className="flex flex-col gap-2">
+          {attempts.map((attempt) => {
+            const exam = attempt.exams as {
+              title: string;
+              lessons: {
+                position: number;
+                kind: string;
+                chapters: { position: number; kind: string } | null;
+              } | null;
+            } | null;
+
+            const earned =
+              Number(attempt.auto_score ?? 0) + Number(attempt.manual_score ?? 0);
+            const graded = attempt.status === "graded";
+
+            return (
+              <div key={attempt.id} className="card px-4 py-3.5">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-xs text-ink-3">
+                      {lessonPath(
+                        exam?.lessons?.chapters?.position ?? 0,
+                        exam?.lessons?.position ?? 0,
+                        exam?.lessons?.kind,
+                        exam?.lessons?.chapters?.kind,
+                      )}
+                    </p>
+                    <p className="mt-0.5 truncate text-sm font-medium text-ink">
+                      {exam?.title}
+                    </p>
+
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      {attempt.voided_at ? (
+                        <Badge tone="muted">محاولة ملغاة</Badge>
+                      ) : attempt.status === "in_progress" ? (
+                        <Badge tone="wait">تحت الحل</Badge>
+                      ) : graded ? (
+                        <Badge tone="ok">تم التصحيح</Badge>
+                      ) : (
+                        <Badge tone="wait">بانتظار التصحيح</Badge>
+                      )}
+                      {attempt.exceeded_duration ? (
+                        <Badge tone="bad">تجاوز الوقت</Badge>
+                      ) : null}
+                    </div>
+
+                    <p className="tnum mt-2 text-xs text-ink-3">
+                      بدأ {formatDateTime(attempt.started_at)}
+                      {attempt.submitted_at
+                        ? ` · سلّم ${formatDateTime(attempt.submitted_at)}`
+                        : ""}
+                      {attempt.time_spent_seconds !== null
+                        ? ` · استغرق ${formatDuration(attempt.time_spent_seconds)}`
+                        : ""}
+                    </p>
+                  </div>
+
+                  <div className="shrink-0 text-left">
+                    {graded ? (
+                      <>
+                        <p className="tnum text-sm font-semibold text-ink">
+                          {percentage(earned, attempt.total_points)}
+                        </p>
+                        <p className="tnum text-xs text-ink-3">
+                          {formatScore(earned, attempt.total_points)}
+                        </p>
+                      </>
+                    ) : null}
+                  </div>
+                </div>
+
+                <div className="divider mt-3 flex flex-wrap items-center gap-2 pt-3">
+                  {attempt.status !== "in_progress" && !attempt.voided_at ? (
+                    <Link
+                      href={`/admin/grading/${attempt.id}`}
+                      className="btn btn-secondary text-xs"
+                    >
+                      افتح التسليم
+                    </Link>
+                  ) : null}
+
+                  {allowVoid && !attempt.voided_at ? (
+                    <ActionButton
+                      action={voidAttemptAction.bind(null, attempt.id, studentId)}
+                      className="btn btn-ghost text-xs"
+                      confirm="المحاولة دي هتتلغي والطالب هيقدر يحل الامتحان من جديد. السجل القديم هيفضل محفوظ."
+                    >
+                      اسمح بإعادة المحاولة
+                    </ActionButton>
+                  ) : null}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </Fold>
   );
 }
 

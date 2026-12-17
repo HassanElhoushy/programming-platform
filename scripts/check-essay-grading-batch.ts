@@ -336,8 +336,8 @@ describe("إعادة الاقتراح", () => {
   });
 
   it("الزرار والسيرفر موصولين بالقرار ده", () => {
-    const form = readFileSync("src/app/admin/(teacher)/grading/[attemptId]/grading-form.tsx", "utf8");
-    const page = readFileSync("src/app/admin/(teacher)/grading/[attemptId]/page.tsx", "utf8");
+    const form = readFileSync("src/app/admin/grading/[attemptId]/grading-form.tsx", "utf8");
+    const page = readFileSync("src/app/admin/grading/[attemptId]/page.tsx", "utf8");
     const run = readFileSync("src/lib/ai/run.ts", "utf8");
     const action = readFileSync("src/app/actions/ai-grading.ts", "utf8");
 

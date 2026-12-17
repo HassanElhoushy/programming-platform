@@ -9,6 +9,7 @@ import { Badge, DataRow, SectionTitle } from "@/components/ui/primitives";
 import { aiAvailability } from "@/lib/ai/config";
 import { prepareAttempt } from "@/lib/ai/run";
 import { loadAiGradingMode } from "@/lib/ai/settings";
+import { requireStaff } from "@/lib/auth";
 import {
   formatDateTime,
   formatDuration,
@@ -26,6 +27,8 @@ export default async function GradeAttemptPage({
   params,
 }: PageProps<"/admin/grading/[attemptId]">) {
   const { attemptId } = await params;
+  const session = await requireStaff();
+  const isAdmin = session.profile.role === "admin";
   const supabase = await createClient();
 
   const { data, error } = await supabase.rpc("get_attempt_review", {
@@ -197,8 +200,9 @@ export default async function GradeAttemptPage({
         <section>
           <SectionTitle>الأسئلة الموضوعية</SectionTitle>
           <p className="mb-3 text-xs leading-relaxed text-ink-3">
-            اتصححت آلياً. اختيار الطالبة ظاهر جنب الصحيح، وتقدر تعدّل درجة أي
-            سؤال من تحت — مثلاً لو اعتبرت إكمال الفراغات صح.
+            {isAdmin
+              ? "اتصححت آلياً. اختيار الطالبة ظاهر جنب الصحيح، وتقدر تعدّل درجة أي سؤال من تحت — مثلاً لو اعتبرت إكمال الفراغات صح."
+              : "اتصححت آلياً. اختيار الطالبة ظاهر جنب الصحيح."}
           </p>
           <ol className="flex flex-col gap-4">
             {objective.map((question, index) => (
@@ -209,16 +213,18 @@ export default async function GradeAttemptPage({
                 attemptId={attemptId}
                 viewer="teacher"
               >
-                <OverrideScore
-                  attemptId={attemptId}
-                  questionId={question.id}
-                  points={Number(question.points)}
-                  awarded={
-                    question.awarded_points === null
-                      ? null
-                      : Number(question.awarded_points)
-                  }
-                />
+                {isAdmin ? (
+                  <OverrideScore
+                    attemptId={attemptId}
+                    questionId={question.id}
+                    points={Number(question.points)}
+                    awarded={
+                      question.awarded_points === null
+                        ? null
+                        : Number(question.awarded_points)
+                    }
+                  />
+                ) : null}
               </ReviewQuestionCard>
             ))}
           </ol>

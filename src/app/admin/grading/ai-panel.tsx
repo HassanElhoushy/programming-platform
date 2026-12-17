@@ -13,11 +13,13 @@ export function AiGradingPanel({
   migrationMissing,
   incomplete,
   attemptIds,
+  allowModeSwitch,
 }: {
   mode: "auto" | "suggest";
   migrationMissing: boolean;
   incomplete: boolean;
   attemptIds: string[];
+  allowModeSwitch: boolean;
 }) {
   const router = useRouter();
   const [current, setCurrent] = useState(mode);
@@ -114,25 +116,29 @@ export function AiGradingPanel({
               : "مقفولة. التصحيح بيبدأ تلقائي أول ما الطالب يسلّم، ويستناك تراجع وتوافق قبل ما الدرجة توصل للطالب."}
           </p>
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={auto}
-          aria-label="موافقة تلقائية على تصحيح المقالي"
-          disabled={pending}
-          onClick={toggle}
-          className={cn(
-            "relative mt-0.5 h-6 w-11 shrink-0 rounded-full border-[0.5px] transition-colors duration-150",
-            auto ? "border-accent bg-accent" : "border-line bg-page",
-          )}
-        >
-          <span
+        {allowModeSwitch ? (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={auto}
+            aria-label="موافقة تلقائية على تصحيح المقالي"
+            disabled={pending}
+            onClick={toggle}
             className={cn(
-              "absolute top-0.5 size-5 rounded-full bg-surface transition-[inset-inline-start] duration-150",
-              auto ? "start-5" : "start-0.5",
+              "relative mt-0.5 h-6 w-11 shrink-0 rounded-full border-[0.5px] transition-colors duration-150",
+              auto ? "border-accent bg-accent" : "border-line bg-page",
             )}
-          />
-        </button>
+          >
+            <span
+              className={cn(
+                "absolute top-0.5 size-5 rounded-full bg-surface transition-[inset-inline-start] duration-150",
+                auto ? "start-5" : "start-0.5",
+              )}
+            />
+          </button>
+        ) : (
+          <p className="shrink-0 text-xs text-ink-3">المدرّس بس يغيّر الوضع</p>
+        )}
       </div>
 
       {attemptIds.length > 0 ? (

@@ -6,6 +6,7 @@ import { AiGradingPanel } from "./ai-panel";
 import { Badge, EmptyState, PageHeader, QueryError } from "@/components/ui/primitives";
 import { aiAvailability } from "@/lib/ai/config";
 import { loadAiGradingMode } from "@/lib/ai/settings";
+import { requireStaff } from "@/lib/auth";
 import { formatDateTime, formatDuration, lessonPath } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 
@@ -29,6 +30,8 @@ interface QueueAttempt {
 }
 
 export default async function GradingPage() {
+  const session = await requireStaff();
+  const isAdmin = session.profile.role === "admin";
   const supabase = await createClient();
   const availability = aiAvailability();
   const mode = availability === "ready" ? await loadAiGradingMode() : "unavailable";
@@ -105,6 +108,7 @@ export default async function GradingPage() {
           migrationMissing={migrationMissing}
           incomplete={availability === "incomplete"}
           attemptIds={attempts.map((attempt) => attempt.id)}
+          allowModeSwitch={isAdmin}
         />
       ) : null}
 

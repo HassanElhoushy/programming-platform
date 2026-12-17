@@ -78,7 +78,7 @@ export default async function StudentsPage({
         subtitle={
           isAdmin
             ? "الحسابات المسجّلة وصلاحياتها"
-            : "فعّل الباقة الأساسية من صفحة الطالب، أو أوقف الحساب"
+            : "فعّل الباقة من صفحة الطالب، والتصحيح من تبويب التصحيح"
         }
       />
 
@@ -96,8 +96,9 @@ export default async function StudentsPage({
           <SectionTitle>المساعدون</SectionTitle>
           {assistants.length === 0 ? (
             <p className="text-sm leading-relaxed text-ink-3">
-              لسه مفيش مساعد. افتح صفحة طالب واختر «خلّيه مساعد». هيشوف الطلبة بس،
-              ومش هيقدر يعدّل الدروس ولا الدرجات.
+              لسه مفيش مساعد. افتح صفحة طالب واختر «خلّيه مساعد». هيشوف الطلبة
+              والتصحيح، ويقدر يصحّح المقالي. مش هيقدر يعدّل الدروس ولا يغيّر
+              وضع الموافقة التلقائية.
             </p>
           ) : (
             <div className="flex flex-col gap-2">
