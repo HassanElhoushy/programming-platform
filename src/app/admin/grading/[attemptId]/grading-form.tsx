@@ -309,12 +309,6 @@ export function GradingForm({
       </ol>
 
       <div className="card mt-6 px-4 py-5 sm:px-5">
-        {preparing ? (
-          <p className="mb-3 text-sm text-ink-2">
-            {mode === "auto" ? "بيصحّح ويبعت الدرجة…" : "بيجهّز اقتراح الدرجة…"}
-          </p>
-        ) : null}
-
         {error ? (
           <p className="badge badge-bad mb-3 w-full justify-start px-3 py-2">{error}</p>
         ) : null}
@@ -352,9 +346,21 @@ export function GradingForm({
               type="button"
               className="btn btn-secondary"
               disabled={pending || preparing}
+              aria-busy={preparing}
               onClick={() => retry(retryForcesAll())}
             >
-              {mode === "auto" ? "صحّح تاني" : "اقترح تاني"}
+              {preparing ? <Loader2 className="size-4 animate-spin" strokeWidth={1.5} /> : null}
+              {preparing
+                ? mode === "auto"
+                  ? "بيصحّح ويبعت الدرجة…"
+                  : "بيجهّز اقتراح الدرجة…"
+                : retryForcesAll()
+                  ? mode === "auto"
+                    ? "صحّح تاني"
+                    : "اقترح تاني"
+                  : mode === "auto"
+                    ? "صحّح وابعت الدرجة"
+                    : "اقترح الدرجات"}
             </button>
           ) : null}
 
