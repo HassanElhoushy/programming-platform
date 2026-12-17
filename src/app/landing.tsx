@@ -6,7 +6,7 @@ import { LogoWordmark } from "@/components/logo";
 import { LandingField } from "./landing-field";
 import { OfferGrid } from "./landing-offer";
 import { Reveal } from "./landing-reveal";
-import { BASIC_PRICE_EGP, YOUTUBE_CHANNEL, whatsappHref } from "./offer-config";
+import { BASIC_PRICE_EGP, PAYMENT_METHODS, YOUTUBE_CHANNEL, whatsappHref } from "./offer-config";
 
 /**
  * أرقام مسار واحد، مش مجموع العربي واللغات. كل طالب يشوف مسارًا واحدًا.
@@ -20,9 +20,11 @@ const FACTS = [
   { value: "1905", label: "سؤال" },
 ];
 
+const paymentLabels = PAYMENT_METHODS.map((method) => method.labelAr).join(" أو ");
+
 const STEPS = [
   "اعمل حساب، واختار مسار عربي أو لغات. الدرس الأول مجاني.",
-  `حوّل ${BASIC_PRICE_EGP} جنيه عن طريق إنستاباي أو فودافون كاش.`,
+  `حوّل ${BASIC_PRICE_EGP} جنيه عن طريق ${paymentLabels}.`,
   "ابعت صورة الإيصال على واتساب. التفعيل بعد تأكيد الدفع، وغالباً في نفس اليوم.",
 ];
 
@@ -58,9 +60,8 @@ export function Landing() {
             </span>
           </h1>
           <p className="mt-5 max-w-xl text-pretty text-sm leading-relaxed text-band-ink-2 sm:text-base">
-            الدرس الأول مجاني بعد التسجيل. الباقة الأساسية{" "}
-            <span className="tnum font-medium text-band-ink">{BASIC_PRICE_EGP}&nbsp;جنيه</span>{" "}
-            دفعة&nbsp;واحدة، وتفتح مسارك كامل لحد آخر امتحان في السنة الدراسية.
+            نقدم لك شرحاً دقيقاً، تدريبات وامتحانات، وبنك أسئلة يقيس مستواك الحقيقي، لطلاب
+            المسارين العربي واللغات.
           </p>
           <div className="mt-7 flex flex-wrap gap-2">
             <Link href="/signup" className="btn btn-invert">
@@ -181,11 +182,9 @@ export function Landing() {
           <div className="on-band relative overflow-hidden rounded-3xl bg-[#16212c] px-6 py-16 text-center text-white">
             <LandingField tone="dark" />
             <div className="relative z-10 mx-auto max-w-xl">
-              <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">ابدأ بالدرس الأول مجاناً</h2>
+              <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">جاهز تبدأ معانا؟</h2>
               <p className="mt-3 text-sm leading-relaxed text-white/70">
-                سجّل حسابك وجرّب الدرس الأول من غير دفع. لتفعيل باقي المسار، حوّل{" "}
-                <span className="tnum">{BASIC_PRICE_EGP}</span> جنيه وابعت صورة الإيصال.
-                التفعيل بعد تأكيد الدفع، وغالباً في نفس اليوم.
+                اعمل حساب وجرّب الدرس الأول مجاناً، وبعدها فعّل باقي المسار في أي وقت.
               </p>
               <Link href="/signup" className="btn btn-invert mt-6">
                 ابدأ بالدرس المجاني

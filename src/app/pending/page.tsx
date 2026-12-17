@@ -3,9 +3,11 @@ import { Clock, Ban } from "lucide-react";
 
 import { signOutAction } from "@/app/actions/auth";
 import { AuthShell } from "@/components/auth-shell";
+import { PaymentMethods } from "@/components/payment-methods";
 import { getAuthUser, getSessionUser, recordPresence } from "@/lib/auth";
+import { activationWhatsAppHref } from "@/lib/whatsapp";
 
-import { BASIC_PRICE_EGP, whatsappHref } from "../offer-config";
+import { BASIC_PRICE_EGP } from "../offer-config";
 
 export const metadata = { title: "بانتظار الموافقة · منصة البرمجة" };
 
@@ -50,14 +52,12 @@ export default async function PendingPage() {
   const blocked = session.profile.status === "blocked";
   const Icon = blocked ? Ban : Clock;
   const studentName = session.profile.full_name.trim().split(/\s+/)[0] || session.profile.full_name;
-  const trackLabel = session.profile.track === "en" ? "لغات" : "عربي";
-  const email = session.email?.trim();
-  const whatsappText = [
-    `السلام عليكم، أنا ${session.profile.full_name.trim()}، طالب ${trackLabel}.`,
-    `عملت حساب على منصة البرمجة برقم ${session.profile.phone}${email ? ` والإيميل ${email}` : ""}.`,
-    `ببعت إيصال دفع الباقة الأساسية (${BASIC_PRICE_EGP} جنيه) عشان يتفعّل الحساب بعد تأكيد الدفع.`,
-  ].join(" ");
-  const whatsappUrl = whatsappHref(whatsappText);
+  const whatsappUrl = activationWhatsAppHref({
+    fullName: session.profile.full_name,
+    phone: session.profile.phone,
+    track: session.profile.track,
+    email: session.email,
+  });
 
   return (
     <AuthShell title={blocked ? "الحساب موقوف" : "حسابك بانتظار الموافقة"}>
@@ -70,12 +70,14 @@ export default async function PendingPage() {
           ) : (
             <>
               أهلاً {studentName}، اتعمل حسابك بنجاح. الدرس الأول مجاني. لتفعيل باقي
-              مسارك، حوّل <span className="tnum">{BASIC_PRICE_EGP}</span> جنيه عن طريق
-              إنستاباي أو فودافون كاش، وابعت صورة الإيصال على واتساب. الحساب بيتفعّل
-              بعد تأكيد الدفع، وغالباً في نفس اليوم.
+              مسارك، حوّل <span className="tnum">{BASIC_PRICE_EGP}</span> جنيه بإحدى
+              الطريقتين، وابعت صورة الإيصال على واتساب. الحساب بيتفعّل بعد تأكيد الدفع،
+              وغالباً في نفس اليوم.
             </>
           )}
         </p>
+
+        {blocked ? null : <PaymentMethods locale="ar" />}
 
         {blocked ? (
           <form action={signOutAction} className="w-full">
