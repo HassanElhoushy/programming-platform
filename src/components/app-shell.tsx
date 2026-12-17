@@ -5,12 +5,14 @@ import { LogOut } from "lucide-react";
 import { signOutAction } from "@/app/actions/auth";
 import { LogoWordmark } from "@/components/logo";
 import { Nav, type NavItem } from "@/components/nav";
+import { brand } from "@/lib/brand";
 
 export function AppShell({
   items,
   userName,
   homeHref,
-  wordmark = "منصة البرمجة",
+  wordmark = brand.ar.short,
+  wordmarkTitle = brand.ar.full,
   signOutLabel = "تسجيل الخروج",
   navLabel = "التنقل الرئيسي",
   children,
@@ -19,6 +21,7 @@ export function AppShell({
   userName: string;
   homeHref: string;
   wordmark?: string;
+  wordmarkTitle?: string;
   signOutLabel?: string;
   navLabel?: string;
   children: ReactNode;
@@ -28,7 +31,7 @@ export function AppShell({
       <header className="sticky top-0 z-10 border-b-[0.5px] border-line bg-page/95 backdrop-blur-sm">
         <div className="mx-auto w-full max-w-5xl px-4">
           <div className="flex h-14 items-center justify-between gap-4">
-            <Link href={homeHref} className="shrink-0">
+            <Link href={homeHref} className="shrink-0" title={wordmarkTitle}>
               <LogoWordmark label={wordmark} />
             </Link>
 

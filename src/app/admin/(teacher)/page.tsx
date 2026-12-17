@@ -13,7 +13,7 @@ import {
   WARN_PCT,
 } from "@/lib/storage-quota";
 
-export const metadata = { title: "لوحة المدرّس · منصة البرمجة" };
+export const metadata = { title: "لوحة المدرّس" };
 export const dynamic = "force-dynamic";
 
 export default async function AdminHomePage() {

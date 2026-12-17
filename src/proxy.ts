@@ -26,6 +26,7 @@ const PUBLIC_PATHS = [
   "/auth/callback",
   "/icon",
   "/apple-icon",
+  "/manifest.webmanifest",
 ];
 
 function matchesPath(pathname: string, paths: string[]) {
@@ -72,6 +73,6 @@ export const config: ProxyConfig = {
      * كل المسارات عدا الملفات الساكنة والصور — لا داعي لتجديد جلسة
      * على طلب أيقونة.
      */
-    "/((?!_next/static|_next/image|favicon.ico|icon(?:/|$)|apple-icon(?:/|$)|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon(?:/|$)|apple-icon(?:/|$)|manifest\\.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

@@ -7,7 +7,7 @@ import { getAuthUser, getSessionUser } from "@/lib/auth";
 
 import { ResetPasswordForm } from "./reset-password-form";
 
-export const metadata = { title: "كلمة سر جديدة · منصة البرمجة" };
+export const metadata = { title: "كلمة سر جديدة" };
 
 export default async function ResetPasswordPage() {
   const session = await getSessionUser();

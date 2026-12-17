@@ -9,7 +9,7 @@ import { activationWhatsAppHref } from "@/lib/whatsapp";
 
 import { BASIC_PRICE_EGP } from "../offer-config";
 
-export const metadata = { title: "بانتظار الموافقة · منصة البرمجة" };
+export const metadata = { title: "بانتظار الموافقة" };
 
 export default async function PendingPage() {
   const session = await getSessionUser();

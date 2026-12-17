@@ -10,13 +10,14 @@ import {
   tallyQuestionProgress,
   type BankExamCounts,
 } from "@/lib/bank-summary";
+import { studentPageMetadata } from "@/lib/brand";
 import { fetchAllPages } from "@/lib/postgrest-pages";
 import { createClient } from "@/lib/supabase/server";
 
 export async function generateMetadata() {
   const session = await requireStudent();
   return {
-    title: session.profile.track === "en" ? "Question bank · Programming" : "بنك الأسئلة · منصة البرمجة",
+    ...studentPageMetadata("بنك الأسئلة", "Question bank", session.profile.track === "en"),
   };
 }
 export const dynamic = "force-dynamic";

@@ -1,14 +1,11 @@
 import { redirect } from "next/navigation";
 
 import { getSessionUser, hasOrphanSession } from "@/lib/auth";
+import { publicMetadata } from "@/lib/brand";
 
 import { Landing } from "./landing";
 
-export const metadata = {
-  title: "منصة البرمجة والذكاء الاصطناعي",
-  description:
-    "منصة مذاكرة وحل لمادة البرمجة والذكاء الاصطناعي، الصف الثاني الثانوي. مسار عربي ومسار لغات، والدرس الأول مجاني.",
-};
+export const metadata = publicMetadata;
 
 /** أرقام الشريط بتتقرأ من القاعدة في كل زيارة، مش وقت البناء. */
 export const dynamic = "force-dynamic";

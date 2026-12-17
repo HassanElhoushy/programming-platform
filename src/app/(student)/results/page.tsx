@@ -4,12 +4,13 @@ import { ChevronLeft, ClipboardCheck } from "lucide-react";
 import { Badge, EmptyState, PageHeader } from "@/components/ui/primitives";
 import { formatDate, formatScore, lessonPath, percentage, type UiLocale } from "@/lib/format";
 import { requireStudent } from "@/lib/auth";
+import { studentPageMetadata } from "@/lib/brand";
 import { createClient } from "@/lib/supabase/server";
 
 export async function generateMetadata() {
   const session = await requireStudent();
   return {
-    title: session.profile.track === "en" ? "Results · Programming" : "النتائج · منصة البرمجة",
+    ...studentPageMetadata("النتائج", "Results", session.profile.track === "en"),
   };
 }
 export const dynamic = "force-dynamic";

@@ -4,6 +4,7 @@ import { BookOpen, ChevronLeft } from "lucide-react";
 import { SubscribePanel } from "@/components/subscribe-panel";
 import { EmptyState, PageHeader } from "@/components/ui/primitives";
 import { requireStudent } from "@/lib/auth";
+import { studentPageMetadata } from "@/lib/brand";
 import { chapterHint, chapterName, lessonName, reviewScope, type UiLocale } from "@/lib/format";
 import { readSchoolYear, schoolYearIsOpen } from "@/lib/school-year";
 import { createClient } from "@/lib/supabase/server";
@@ -11,7 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 export async function generateMetadata() {
   const session = await requireStudent();
   return {
-    title: session.profile.track === "en" ? "Content · Programming" : "المحتوى · منصة البرمجة",
+    ...studentPageMetadata("المحتوى", "Content", session.profile.track === "en"),
   };
 }
 export const dynamic = "force-dynamic";
