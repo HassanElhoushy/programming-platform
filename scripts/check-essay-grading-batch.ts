@@ -344,12 +344,32 @@ describe("إعادة الاقتراح", () => {
     assert.match(form, /gradingRetryForcesAll\(/);
     assert.equal(form.includes("retry(true)"), false);
     assert.match(form, /result\.saved/);
-    assert.match(page, /result\.saved/);
+    assert.match(form, /prepareAttemptAction\(attemptId, force\)/);
     assert.match(run, /partitionEssays\(essays, opts\.force, track\)/);
     assert.match(run, /needsModel: parts\.needsModel/);
     assert.match(run, /gradeAttemptEssays\(/);
     assert.match(run, /Date\.now\(\) \+ GRADING_CALL_TIMEOUT_MS/);
     assert.equal(run.includes("buildGradingMessages"), false);
     assert.match(action, /prepareAttempt\(attemptId, \{ force, publish: "from-setting" \}\)/);
+    assert.equal(page.includes("prepareAttempt"), false);
+  });
+
+  it("فتح صفحة التسليم يقرأ الاقتراح المحفوظ وما يشغّلش الموديل", () => {
+    const page = readFileSync("src/app/admin/grading/[attemptId]/page.tsx", "utf8");
+    const queue = readFileSync("src/app/admin/grading/page.tsx", "utf8");
+    const form = readFileSync("src/app/admin/grading/[attemptId]/grading-form.tsx", "utf8");
+    const exam = readFileSync("src/app/actions/exam.ts", "utf8");
+
+    assert.equal(page.includes("prepareAttempt"), false);
+    assert.match(page, /from\("ai_grade_suggestions"\)/);
+    assert.match(page, /suggestionReadError/);
+    assert.equal(queue.includes("prepareAttempt"), false);
+    assert.match(queue, /from\("ai_grade_suggestions"\)/);
+    assert.match(form, /اقترح الدرجات/);
+    assert.match(form, /صحّح وابعت الدرجة/);
+    assert.match(form, /aria-busy=\{preparing\}/);
+    assert.match(form, /prepareAttemptAction\(attemptId, force\)/);
+    assert.match(exam, /autoGradeSubmittedAttempt\(/);
+    assert.match(exam, /after\(\(\) => job\)/);
   });
 });

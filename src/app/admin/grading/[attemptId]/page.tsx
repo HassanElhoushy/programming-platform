@@ -7,7 +7,6 @@ import { OverrideScore } from "./override-score";
 import { ReviewQuestionCard } from "@/components/review-question";
 import { Badge, DataRow, SectionTitle } from "@/components/ui/primitives";
 import { aiAvailability } from "@/lib/ai/config";
-import { prepareAttempt } from "@/lib/ai/run";
 import { loadAiGradingMode } from "@/lib/ai/settings";
 import { requireStaff } from "@/lib/auth";
 import {
@@ -20,7 +19,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { AttemptReview } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
-/** فتح التسليم قد يصحّح المقالي قبل الرسم، ومهلة ١٠ ثواني كانت بتقفل الطلب. */
+/** زرار اقتراح الدرجة بينادي الموديل من الصفحة دي، ومهلة ١٠ ثواني كانت بتقطعه. فتح الصفحة نفسها ما بيناديش الموديل. */
 export const maxDuration = 60;
 
 export default async function GradeAttemptPage({
@@ -37,7 +36,7 @@ export default async function GradeAttemptPage({
 
   if (error || !data) notFound();
 
-  let review = data as AttemptReview;
+  const review = data as AttemptReview;
 
   // تسمية المفتاح إجبارية: exam_attempts مرتبط بـ profiles عبر student_id
   // وعبر voided_by، فترك الاسم مجرداً يجعل PostgREST يرفض الاستعلام.
@@ -56,50 +55,24 @@ export default async function GradeAttemptPage({
   const gradingMode = availability === "ready" ? await loadAiGradingMode() : "unavailable";
   const aiMode = availability === "ready" && gradingMode !== "unavailable" ? gradingMode : null;
 
+  // قراءة الاقتراح المحفوظ فقط. تشغيل الموديل من زرار النموذج،
+  // مش من فتح الصفحة، عشان اللي هيصحّح بنفسه ما يستناش.
   const suggestionMap: Record<string, { awarded_points: number; feedback: string }> = {};
-  let prepareError: string | null = null;
+  let suggestionError: string | null = null;
   if (aiMode) {
-    const { data: suggestionRows } = await supabase
+    const { data: suggestionRows, error: suggestionReadError } = await supabase
       .from("ai_grade_suggestions")
       .select("question_id, awarded_points, feedback")
       .eq("attempt_id", attemptId);
-    for (const row of suggestionRows ?? []) {
-      suggestionMap[row.question_id] = {
-        awarded_points: Number(row.awarded_points),
-        feedback: row.feedback ?? "",
-      };
-    }
-
-    const pending = review.questions.filter((question) => {
-      if (question.type !== "essay" || question.awarded_points !== null) return false;
-      const text =
-        question.response && "text" in question.response ? question.response.text.trim() : "";
-      if (!text && question.image_path) return false;
-      if (aiMode === "suggest" && suggestionMap[question.id]) return false;
-      return true;
-    });
-
-    if (pending.length > 0) {
-      const result = await prepareAttempt(attemptId, { force: false, publish: "from-setting" });
-      if ("error" in result) {
-        prepareError = result.error;
-        for (const row of result.saved ?? []) {
-          suggestionMap[row.question_id] = {
-            awarded_points: row.awarded_points,
-            feedback: row.feedback,
-          };
-        }
-      } else {
-        for (const row of result.suggestions) {
-          suggestionMap[row.question_id] = {
-            awarded_points: row.awarded_points,
-            feedback: row.feedback,
-          };
-        }
-        if (result.published) {
-          const again = await supabase.rpc("get_attempt_review", { p_attempt_id: attemptId });
-          if (again.data) review = again.data as AttemptReview;
-        }
+    if (suggestionReadError) {
+      suggestionError =
+        "تعذّر قراءة الاقتراحات المحفوظة. اكتب الدرجة بنفسك، أو شغّل التصحيح من الزرار تحت.";
+    } else {
+      for (const row of suggestionRows ?? []) {
+        suggestionMap[row.question_id] = {
+          awarded_points: Number(row.awarded_points),
+          feedback: row.feedback ?? "",
+        };
       }
     }
   }
@@ -187,7 +160,7 @@ export default async function GradeAttemptPage({
             alreadyGraded={alreadyGraded}
             mode={aiMode}
             suggestions={suggestionMap}
-            initialError={prepareError}
+            initialError={suggestionError}
           />
         </section>
       ) : (
