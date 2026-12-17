@@ -66,10 +66,7 @@ export async function Landing() {
               <span className="mt-1 block">للمسارين العربي واللغات</span>
             </span>
           </h1>
-          <p className="mt-4 max-w-xl text-pretty text-sm font-medium leading-relaxed text-band-ink sm:text-base">
-            {brand.ar.short} — منصة البرمجة والذكاء الاصطناعي للصف الثاني الثانوي (بكالوريا)
-          </p>
-          <p className="mt-3 max-w-xl text-pretty text-sm leading-relaxed text-band-ink-2 sm:text-base">
+          <p className="mt-5 max-w-xl text-pretty text-sm leading-relaxed text-band-ink-2 sm:text-base">
             نقدم لك شرحاً دقيقاً، تدريبات وامتحانات، وبنك أسئلة يقيس مستواك الحقيقي، لطلاب
             المسارين العربي واللغات.
           </p>
