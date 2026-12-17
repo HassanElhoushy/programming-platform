@@ -1,7 +1,7 @@
 import { ChevronLeft } from "lucide-react";
 
 import { ReviewQuestionCard } from "@/components/review-question";
-import { Badge, Fold } from "@/components/ui/primitives";
+import { Badge, Fold, QueryError } from "@/components/ui/primitives";
 import {
   QUESTION_TIER_LABELS,
   bankChapterName,
@@ -9,6 +9,7 @@ import {
   formatDateTime,
   lessonPath,
 } from "@/lib/format";
+import { embeddedCount, fetchAllPages } from "@/lib/postgrest-pages";
 import { createClient } from "@/lib/supabase/server";
 import type {
   AnswerResponse,
@@ -80,15 +81,33 @@ interface OptionRow {
 export async function StudentBankSection({ studentId }: { studentId: string }) {
   const supabase = await createClient();
 
-  const { data } = await supabase
-    .from("bank_progress")
-    .select(
-      "question_id, state, forgot, tries, updated_at, last_response, questions(body, type, tier, points, blank_count, exam_id, exams(id, title, kind, lessons(title, position, kind, chapters(position, kind))))",
-    )
-    .eq("student_id", studentId)
-    .order("updated_at", { ascending: false });
+  /*
+   * تقدّم طالب واحد يعدّي الألف لما يحل البنك كله. الترتيب بمعرّف
+   * السؤال عشان الصفحات تكتمل، وبعدين نرجّع ترتيب آخر إجابة في الذاكرة
+   * عشان «آخر مرة» يفضل أحدث صف مش أول صفحة.
+   */
+  const progressRes = await fetchAllPages((from, to) =>
+    supabase
+      .from("bank_progress")
+      .select(
+        "question_id, state, forgot, tries, updated_at, last_response, questions(body, type, tier, points, blank_count, exam_id, exams(id, title, kind, lessons(title, position, kind, chapters(position, kind))))",
+      )
+      .eq("student_id", studentId)
+      .order("question_id", { ascending: true })
+      .range(from, to),
+  );
 
-  const rows = (data ?? []) as unknown as ProgressRow[];
+  if (progressRes.error) {
+    return (
+      <Fold title="بنك الأسئلة" hint="تعذّر التحميل">
+        <QueryError message={progressRes.error.message} />
+      </Fold>
+    );
+  }
+
+  const rows = [...(progressRes.data as unknown as ProgressRow[])].sort((a, b) =>
+    b.updated_at.localeCompare(a.updated_at),
+  );
   const examIds = [
     ...new Set(
       rows
@@ -99,12 +118,22 @@ export async function StudentBankSection({ studentId }: { studentId: string }) {
 
   const totals = new Map<string, number>();
   if (examIds.length > 0) {
-    const { data: questions } = await supabase
-      .from("questions")
-      .select("exam_id")
-      .in("exam_id", examIds);
-    for (const question of questions ?? []) {
-      totals.set(question.exam_id, (totals.get(question.exam_id) ?? 0) + 1);
+    const countsRes = await supabase
+      .from("exams")
+      .select("id, questions(count)")
+      .in("id", examIds);
+    if (countsRes.error) {
+      return (
+        <Fold title="بنك الأسئلة" hint="تعذّر التحميل">
+          <QueryError message={countsRes.error.message} />
+        </Fold>
+      );
+    }
+    for (const row of (countsRes.data ?? []) as unknown as {
+      id: string;
+      questions: { count: number }[] | null;
+    }[]) {
+      totals.set(row.id, embeddedCount(row.questions));
     }
   }
 

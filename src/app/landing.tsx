@@ -2,6 +2,13 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { LogoWordmark } from "@/components/logo";
+import {
+  landingFacts,
+  landingStatsClient,
+  loadLandingFacts,
+  type LandingFact,
+} from "@/lib/landing-stats";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 import { LandingField } from "./landing-field";
 import { OfferGrid } from "./landing-offer";
@@ -9,16 +16,19 @@ import { Reveal } from "./landing-reveal";
 import { BASIC_PRICE_EGP, PAYMENT_METHODS, YOUTUBE_CHANNEL, whatsappHref } from "./offer-config";
 
 /**
- * أرقام مسار واحد، مش مجموع العربي واللغات. كل طالب يشوف مسارًا واحدًا.
- * ٧ فصول و٢٣ درسًا، و٢٣ تدريبًا و٣٦ امتحانًا،
- * و١٩٠٥ سؤال: تدريب وامتحان وبنك.
+ * أرقام مسار عربي واحد، مش مجموع المسارين. العدّ من القاعدة، ولو المفتاح
+ * أو الشبكة وقعوا نرجّع آخر أرقام مكتوبة عشان الشريط ما يفضاش.
  */
-const FACTS = [
-  { value: "7", label: "فصول" },
-  { value: "23", label: "درس" },
-  { value: "59", label: "تدريب وامتحان" },
-  { value: "1905", label: "سؤال" },
-];
+async function readLandingFacts(): Promise<LandingFact[]> {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) {
+    return landingFacts(null);
+  }
+  try {
+    return await loadLandingFacts(landingStatsClient(createAdminClient()));
+  } catch {
+    return landingFacts(null);
+  }
+}
 
 const paymentLabels = PAYMENT_METHODS.map((method) => method.labelAr).join(" أو ");
 
@@ -28,7 +38,8 @@ const STEPS = [
   "ابعت صورة الإيصال على واتساب. التفعيل بعد تأكيد الدفع، وغالباً في نفس اليوم.",
 ];
 
-export function Landing() {
+export async function Landing() {
+  const facts = await readLandingFacts();
   return (
     <div className="relative min-h-dvh overflow-x-clip">
       <LandingField tone="light" />
@@ -73,11 +84,11 @@ export function Landing() {
           </div>
 
           <dl className="mt-12 grid grid-cols-2 border-t-[0.5px] border-band-line sm:grid-cols-4">
-            {FACTS.map((fact, i) => (
+            {facts.map((fact, i) => (
               <div
                 key={fact.label}
                 className={
-                  i === FACTS.length - 1
+                  i === facts.length - 1
                     ? "px-4 py-5"
                     : "border-e-[0.5px] border-band-line px-4 py-5 max-sm:even:border-e-0 max-sm:[&:nth-child(-n+2)]:border-b-[0.5px]"
                 }

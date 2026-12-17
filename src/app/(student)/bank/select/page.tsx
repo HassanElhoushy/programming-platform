@@ -13,6 +13,7 @@ import {
   reviewScope,
   type UiLocale,
 } from "@/lib/format";
+import { fetchAllPages } from "@/lib/postgrest-pages";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -105,8 +106,21 @@ export default async function BankSelectPage({
   }
 
   const [questionsRes, progressRes] = await Promise.all([
-    supabase.from("questions").select("id, exam_id").in("exam_id", bankIds),
-    supabase.from("bank_progress").select("question_id, state, forgot"),
+    fetchAllPages<{ id: string; exam_id: string }>((from, to) =>
+      supabase
+        .from("questions")
+        .select("id, exam_id")
+        .in("exam_id", bankIds)
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
+    fetchAllPages<{ question_id: string; state: string; forgot: boolean | null }>((from, to) =>
+      supabase
+        .from("bank_progress")
+        .select("question_id, state, forgot")
+        .order("question_id", { ascending: true })
+        .range(from, to),
+    ),
   ]);
 
   if (questionsRes.error) return <QueryError message={questionsRes.error.message} locale={locale} />;
