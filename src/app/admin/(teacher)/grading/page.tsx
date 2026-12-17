@@ -11,7 +11,8 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "تصحيح الامتحانات · لوحة المدرّس" };
 export const dynamic = "force-dynamic";
-export const maxDuration = 10;
+/** نداء تصحيح واحد. الدفعة نفسها تسليم بتسليم من المتصفح عشان مهلة الدالة ما تجمعهمش. */
+export const maxDuration = 60;
 
 interface ExamRef {
   title: string;

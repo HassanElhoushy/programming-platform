@@ -82,6 +82,7 @@ const config: ChatConfig = {
   reasoningEffort: resolveReasoningEffort(
     aiBase,
     resolveGradingReasoningInput(env.AI_GRADING_REASONING_EFFORT, env.AI_REASONING_EFFORT),
+    model,
   ),
 };
 

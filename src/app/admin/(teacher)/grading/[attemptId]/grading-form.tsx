@@ -197,7 +197,7 @@ export function GradingForm({
                 <p className="mb-2 text-xs font-medium text-ink-2">إجابة الطالب</p>
 
                 {text ? (
-                  <p className="mb-3 whitespace-pre-wrap rounded-[6px] border-[0.5px] border-line px-3 py-2.5 text-sm leading-relaxed text-ink">
+                  <p dir="auto" className="mb-3 whitespace-pre-wrap rounded-[6px] border-[0.5px] border-line px-3 py-2.5 text-sm leading-relaxed text-ink">
                     {text}
                   </p>
                 ) : null}
@@ -242,7 +242,7 @@ export function GradingForm({
               {question.model_answer ? (
                 <div className="divider pt-4">
                   <p className="mb-1 text-xs font-medium text-accent">الإجابة النموذجية</p>
-                  <p className="whitespace-pre-wrap rounded-[6px] border-[0.5px] border-accent-line bg-accent-bg px-3 py-2.5 text-sm leading-relaxed text-ink">
+                  <p dir="auto" className="whitespace-pre-wrap rounded-[6px] border-[0.5px] border-accent-line bg-accent-bg px-3 py-2.5 text-sm leading-relaxed text-ink">
                     {question.model_answer}
                   </p>
                 </div>
@@ -271,6 +271,7 @@ export function GradingForm({
                   </label>
                   <textarea
                     id={`feedback-${question.id}`}
+                    dir="auto"
                     rows={3}
                     value={drafts[question.id]?.feedback ?? ""}
                     onChange={(event) => update(question.id, { feedback: event.target.value })}

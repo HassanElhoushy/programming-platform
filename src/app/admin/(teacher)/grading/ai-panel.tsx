@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 
 import { prepareAttemptAction, setAiGradingModeAction } from "@/app/actions/ai-grading";
+import { pauseBeforeNextGrade } from "@/lib/ai/batch";
 import { cn } from "@/lib/utils";
 
 export function AiGradingPanel({
@@ -43,19 +44,37 @@ export function AiGradingPanel({
     let done = 0;
     let failed = 0;
     let skipped = 0;
+    let previousRateLimited = false;
+    let lastStarted = 0;
+    const reasons: string[] = [];
     for (let index = 0; index < attemptIds.length; index += 1) {
+      if (index > 0) {
+        const pause = pauseBeforeNextGrade(Date.now() - lastStarted, previousRateLimited);
+        if (pause > 0) await new Promise((resolve) => setTimeout(resolve, pause));
+      }
       setProgress(`${index + 1} من ${attemptIds.length}`);
+      lastStarted = Date.now();
       const result = await prepareAttemptAction(attemptIds[index]);
-      if ("error" in result) failed += 1;
-      else if (result.published || result.suggestions.length > 0) done += 1;
-      else skipped += 1;
+      if ("error" in result) {
+        failed += 1;
+        previousRateLimited = result.reason === "rate_limit";
+        if (result.error && !reasons.includes(result.error)) reasons.push(result.error);
+      } else {
+        previousRateLimited = false;
+        if (result.published || result.suggestions.length > 0) done += 1;
+        else skipped += 1;
+      }
     }
     setPending(false);
     const parts = [`خلص ${done}`];
     if (failed) parts.push(`فشل ${failed}`);
     if (skipped) parts.push(`اتساب ${skipped}`);
     setProgress(parts.join(" · "));
-    setError(failed ? "اللي فشل يفضل في القائمة. افتحه أو جرّب الزرار تاني." : null);
+    setError(
+      failed
+        ? `${reasons.slice(0, 2).join(" ")} اللي فشل يفضل في القائمة. افتحه أو جرّب الزرار تاني.`.trim()
+        : null,
+    );
     router.refresh();
   }
 

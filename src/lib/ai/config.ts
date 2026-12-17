@@ -37,6 +37,7 @@ export function readAiConfig(): ChatConfig | null {
         process.env.AI_GRADING_REASONING_EFFORT,
         process.env.AI_REASONING_EFFORT,
       ),
+      model,
     ),
   };
 }

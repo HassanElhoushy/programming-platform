@@ -6,22 +6,38 @@
  * جوجل جيميناي عبر الواجهة المتوافقة:
  *   https://generativelanguage.googleapis.com/v1beta/openai/chat/completions
  * والمفتاح في ترويسة Authorization: Bearer.
+ * https://ai.google.dev/gemini-api/docs/openai
  */
 
 export const GEMINI_OPENAI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai";
 
 /**
- * موديل التصحيح. صفحة التوافق مع OpenAI تستخدم هذا المعرّف في
- * chat.completions، وصفحة الموديلات تصفه كموديل جيميناي ٤ اليومي.
- * https://ai.google.dev/gemini-api/docs/openai
- * https://ai.google.dev/gemini-api/docs/models
+ * موديل جيميناي ٤ الحالي في أمثلة واجهة OpenAI. مش افتراض التشغيل:
+ * AI_GRADING_MODEL ثم AI_MODEL هما اللي بيتبعتوا. الهيدروجين هنا
+ * عشان الفحص يعرف الاسم الصالح، ولو الاتنين فاضيين التصحيح يتقفل.
  */
 export const GEMINI_GRADING_MODEL = "gemini-4-hydrogen";
 
-/** لو اترفض الهيدروجين: فلاش الجيل السابق، وموجود في مثال chat.completions نفسه. */
+/**
+ * لو الموديل المتظبط رجع 404 — زي gemini-2.5-flash-lite على مشروع
+ * جديد من أول ديسمبر ٢٠٢٦. فلاش ٣٫٨ شغال على الباقة المجانية.
+ */
 export const GEMINI_GRADING_FALLBACK_MODEL = "gemini-3.8-flash";
 
-const REASONING_LEVELS = new Set(["none", "minimal", "low", "medium", "high"]);
+/**
+ * جيميناي ٤ بيحسب التفكير من حد الإخراج. ١٢٠٠ كانت بتقطع الجيسون
+ * لما التفكير ياكل الميزانية. ٤٠٩٦ تكفي درجة وملاحظة لعدة أسئلة
+ * مع تفكير low.
+ */
+export const GRADING_MAX_TOKENS = 4096;
+
+/**
+ * مهلة نداء واحد. الدفعة بتتنفّذ تسليمًا تسليمًا من المتصفح،
+ * فالمهلة دي مش بتجمع كل المنتظرين في دالة واحدة.
+ */
+export const GRADING_CALL_TIMEOUT_MS = 20_000;
+
+const REASONING_LEVELS = new Set(["none", "minimal", "low", "medium", "high", "xhigh"]);
 
 export interface ChatConfig {
   apiKey: string;
@@ -33,6 +49,28 @@ export interface ChatConfig {
 export interface ChatMessage {
   role: "system" | "user";
   content: string;
+}
+
+export type ChatFailureReason =
+  | "timeout"
+  | "rate_limit"
+  | "model_not_found"
+  | "auth"
+  | "bad_request"
+  | "empty"
+  | "invalid_json"
+  | "http";
+
+export interface ChatFailure {
+  ok: false;
+  reason: ChatFailureReason;
+  status: number | null;
+}
+
+export interface ChatSuccess {
+  ok: true;
+  content: string;
+  model: string;
 }
 
 export function usesGeminiEndpoint(baseUrl: string): boolean {
@@ -49,7 +87,7 @@ export function chatCompletionsUrl(baseUrl: string): string {
   return `${trimmed}/chat/completions`;
 }
 
-/** موديل التصحيح، ثم موديل الشات المشترك لو الأول فاضي. */
+/** موديل التصحيح، ثم موديل الشات المشترك لو الأول فاضي. الاسم من البيئة بس. */
 export function resolveGradingModel(
   gradingModel: string | undefined,
   sharedModel: string | undefined,
@@ -62,7 +100,7 @@ export function resolveGradingModel(
 
 /**
  * عمق تفكير التصحيح. القيمة الفاضية ترجع لإعداد الشات المشترك،
- * عشان الاثنين يقدروا يختلفوا (none للشات الرخيص، minimal للتصحيح).
+ * عشان الاثنين يقدروا يختلفوا.
  */
 export function resolveGradingReasoningInput(
   gradingEffort: string | undefined,
@@ -73,14 +111,27 @@ export function resolveGradingReasoningInput(
 }
 
 /**
- * جيميناي يفكّر افتراضيًا. minimal أقل عمق تقبله موديلات 3 و 4.
- * none لموديلات 2.5 فقط. المزود الآخر لا يستلم الحقل إلا لو طُلب.
+ * أقل تفكير يقبله الموديل. 2.5 يقدر يقفل التفكير بـ none.
+ * فلاش ٣٫٨ وجيميناي ٤ بيرفضوا minimal و none بخطأ 400،
+ * وأضحل مستوى عندهم low. إرسال minimal كان بيخلّي النداء
+ * يعيد المحاولة بالوضع الافتراضي الأعمق فيتجاوز المهلة.
  */
-export function resolveReasoningEffort(baseUrl: string, envValue: string | undefined): string | null {
+export function defaultGeminiReasoningEffort(model: string): "none" | "minimal" | "low" {
+  if (/2\.5/.test(model)) return "none";
+  if (/3\.8/.test(model) || /gemini-4/i.test(model)) return "low";
+  if (/gemini-3/i.test(model)) return "minimal";
+  return "low";
+}
+
+export function resolveReasoningEffort(
+  baseUrl: string,
+  envValue: string | undefined,
+  model?: string,
+): string | null {
   const raw = envValue?.trim().toLowerCase();
   if (raw === "off") return null;
   if (raw && REASONING_LEVELS.has(raw)) return raw;
-  if (usesGeminiEndpoint(baseUrl)) return "minimal";
+  if (usesGeminiEndpoint(baseUrl)) return defaultGeminiReasoningEffort(model ?? "");
   return null;
 }
 
@@ -89,11 +140,134 @@ export function buildChatBody(config: ChatConfig, messages: ChatMessage[]): Reco
     model: config.model,
     messages,
     temperature: 0.2,
-    max_tokens: 1200,
+    max_tokens: GRADING_MAX_TOKENS,
     response_format: { type: "json_object" },
   };
   if (config.reasoningEffort) body.reasoning_effort = config.reasoningEffort;
   return body;
+}
+
+export interface ChatAttempt {
+  model: string;
+  reasoningEffort: string | null;
+  jsonObject: boolean;
+  fallbackUsed: boolean;
+}
+
+function modelMissing(status: number, errText: string): boolean {
+  if (status === 404) return true;
+  if (status !== 400) return false;
+  return /model/i.test(errText) && /not found|not_found|unknown|invalid model|is not supported/i.test(errText);
+}
+
+function effortAfterFallback(model: string, effort: string | null): string | null {
+  const safe = defaultGeminiReasoningEffort(model);
+  if (effort === "none" || effort === "minimal") return safe === "none" ? "none" : "low";
+  if (effort === "xhigh" && !/gemini-4/i.test(model)) return "low";
+  return effort ?? safe;
+}
+
+/**
+ * طلب واحد اترفض. نرجّع شكل النداء التالي، أو null لو مفيش إصلاح
+ * آمن من غير ما نعيد نفس الطلب.
+ */
+export function recoverChatAttempt(
+  current: ChatAttempt,
+  status: number,
+  errText: string,
+  fallbackModel: string,
+): ChatAttempt | null {
+  const reasoningRejected =
+    status === 400 &&
+    Boolean(current.reasoningEffort) &&
+    /reasoning[_ ]effort|thinking(?:[_ ]?(?:level|budget|config))?|cannot be (?:turned off|disabled)/i.test(errText);
+
+  if (reasoningRejected) {
+    const safe = defaultGeminiReasoningEffort(current.model);
+    const next = current.reasoningEffort === safe || current.reasoningEffort === "low" ? null : safe;
+    if (next !== current.reasoningEffort) {
+      return { ...current, reasoningEffort: next };
+    }
+  }
+
+  const formatRejected =
+    status === 400 &&
+    current.jsonObject &&
+    /response_format|response format|json mode|json_object/i.test(errText);
+  if (formatRejected) return { ...current, jsonObject: false };
+
+  const fallback = fallbackModel.trim();
+  if (modelMissing(status, errText) && !current.fallbackUsed && fallback && fallback !== current.model) {
+    return {
+      model: fallback,
+      reasoningEffort: effortAfterFallback(fallback, current.reasoningEffort),
+      jsonObject: current.jsonObject,
+      fallbackUsed: true,
+    };
+  }
+
+  return null;
+}
+
+/**
+ * انتظار 429. null يعني الميزانية خلصت وما نستناش.
+ * السقف ٨ ثواني عشان مهلة الدالة ما تتأكلش في النوم.
+ */
+export function rateLimitWaitMs(
+  retryAfter: string | null,
+  remainingMs: number,
+  nowMs = Date.now(),
+): number | null {
+  if (remainingMs < 3_000) return null;
+  let wait = 4_000;
+  const raw = retryAfter?.trim() ?? "";
+  if (raw) {
+    const seconds = Number(raw);
+    if (Number.isFinite(seconds)) wait = seconds * 1000;
+    else {
+      const when = Date.parse(raw);
+      if (Number.isFinite(when)) wait = when - nowMs;
+    }
+  }
+  if (!Number.isFinite(wait)) return null;
+  wait = Math.min(8_000, Math.max(1_000, wait));
+  if (wait + 2_000 > remainingMs) return null;
+  return wait;
+}
+
+export function gradingFailureMessage(failure: {
+  reason: ChatFailureReason;
+  status: number | null;
+}): string {
+  switch (failure.reason) {
+    case "timeout":
+      return "الطلب اتأخر واتقفل قبل ما الرد يوصل. إجابة الطالب محفوظة، وجرّب تاني.";
+    case "rate_limit":
+      return "الخدمة وصلت لحد الطلبات المجاني (429). استنى دقيقة وجرّب تاني. إجابة الطالب محفوظة.";
+    case "model_not_found":
+      return "اسم الموديل في إعدادات السيرفر مش موجود على المفتاح ده (404). غيّره لموديل شغال. إجابة الطالب محفوظة.";
+    case "auth":
+      return `المفتاح اترفض${failure.status ? ` (${failure.status})` : ""}. راجع مفتاح الخدمة. إجابة الطالب محفوظة.`;
+    case "bad_request":
+      return "الخدمة رفضت شكل الطلب (400). إجابة الطالب محفوظة، وجرّب تاني.";
+    case "empty":
+      return "الخدمة ردّت فاضي. إجابة الطالب محفوظة، وجرّب تاني.";
+    case "invalid_json":
+      return "الرد مش درجة مفهومة. إجابة الطالب محفوظة، وجرّب تاني.";
+    default:
+      return failure.status
+        ? `خدمة الذكاء الاصطناعي ردّت بخطأ (${failure.status}). إجابة الطالب محفوظة، وجرّب تاني.`
+        : "خدمة الذكاء الاصطناعي ما ردّتش. إجابة الطالب محفوظة، وجرّب تاني.";
+  }
+}
+
+function classifyStatus(status: number): ChatFailureReason {
+  if (status === 429) return "rate_limit";
+  if (status === 404) return "model_not_found";
+  if (status === 401 || status === 403) return "auth";
+  if (status === 400) return "bad_request";
+  if (status === 408 || status === 504 || status === 524) return "timeout";
+  return "http";
 }
 
 function messageText(content: unknown): string {
@@ -111,58 +285,118 @@ function messageText(content: unknown): string {
     .join("");
 }
 
-export type ChatFailure = "timeout" | "http" | "empty";
+function choiceText(message: unknown): string {
+  if (!message || typeof message !== "object") return "";
+  const row = message as { content?: unknown; reasoning_content?: unknown; reasoning?: unknown };
+  const content = messageText(row.content);
+  if (content.trim()) return content;
+  const reasoning = messageText(row.reasoning_content ?? row.reasoning);
+  return reasoning.includes("{") ? reasoning : "";
+}
+
+function requestBody(attempt: ChatAttempt, messages: ChatMessage[]): Record<string, unknown> {
+  const body: Record<string, unknown> = {
+    model: attempt.model,
+    messages,
+    temperature: 0.2,
+    max_tokens: GRADING_MAX_TOKENS,
+  };
+  if (attempt.jsonObject) body.response_format = { type: "json_object" };
+  if (attempt.reasoningEffort) body.reasoning_effort = attempt.reasoningEffort;
+  return body;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 export async function postChatCompletion(
   config: ChatConfig,
   messages: ChatMessage[],
-  opts: { timeoutMs: number },
-): Promise<{ ok: true; content: string } | { ok: false; reason: ChatFailure }> {
-  const body = buildChatBody(config, messages);
+  opts: {
+    timeoutMs: number;
+    fallbackModel?: string | null;
+    fetchImpl?: typeof fetch;
+    sleepImpl?: (ms: number) => Promise<void>;
+  },
+): Promise<ChatSuccess | ChatFailure> {
+  const fallback =
+    opts.fallbackModel === undefined ? GEMINI_GRADING_FALLBACK_MODEL : (opts.fallbackModel ?? "");
+  const doFetch = opts.fetchImpl ?? fetch;
+  const doSleep = opts.sleepImpl ?? sleep;
   const url = chatCompletionsUrl(config.baseUrl);
+  const deadline = Date.now() + opts.timeoutMs;
+  let attempt: ChatAttempt = {
+    model: config.model,
+    reasoningEffort: config.reasoningEffort,
+    jsonObject: true,
+    fallbackUsed: false,
+  };
+  let rateLimitRetried = false;
+  let transientRetried = false;
+  let lastStatus: number | null = null;
 
-  for (let attempt = 0; attempt < 3; attempt += 1) {
+  for (let round = 0; round < 5; round += 1) {
+    const remaining = deadline - Date.now();
+    if (remaining < 1_000) return { ok: false, reason: "timeout", status: lastStatus };
+
     let response: Response;
     try {
-      response = await fetch(url, {
+      response = await doFetch(url, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${config.apiKey}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(opts.timeoutMs),
+        body: JSON.stringify(requestBody(attempt, messages)),
+        signal: AbortSignal.timeout(remaining),
       });
     } catch (error) {
       const name = error instanceof Error ? error.name : "";
-      if (name === "TimeoutError" || name === "AbortError") return { ok: false, reason: "timeout" };
-      return { ok: false, reason: "http" };
+      if (name === "TimeoutError" || name === "AbortError") {
+        return { ok: false, reason: "timeout", status: lastStatus };
+      }
+      return { ok: false, reason: "http", status: null };
     }
 
+    lastStatus = response.status;
     if (response.ok) {
       const json = (await response.json().catch(() => null)) as {
-        choices?: { message?: { content?: unknown } }[];
+        choices?: { message?: unknown }[];
       } | null;
-      const content = messageText(json?.choices?.[0]?.message?.content);
-      if (!content.trim()) return { ok: false, reason: "empty" };
-      return { ok: true, content };
+      const content = choiceText(json?.choices?.[0]?.message);
+      if (!content.trim()) return { ok: false, reason: "empty", status: response.status };
+      return { ok: true, content, model: attempt.model };
     }
 
-    const errText = await response.text().catch(() => "");
-    if (
-      response.status === 400 &&
-      "reasoning_effort" in body &&
-      /reasoning[_ ]effort/i.test(errText)
-    ) {
-      delete body.reasoning_effort;
+    const errText = (await response.text().catch(() => "")).slice(0, 1_500);
+    const recovered = recoverChatAttempt(attempt, response.status, errText, fallback);
+    if (recovered) {
+      attempt = recovered;
       continue;
     }
-    if (response.status === 400 && body.response_format && /response_format/i.test(errText)) {
-      delete body.response_format;
+
+    if (response.status === 429 && !rateLimitRetried) {
+      const wait = rateLimitWaitMs(response.headers.get("retry-after"), deadline - Date.now());
+      if (wait !== null) {
+        rateLimitRetried = true;
+        await doSleep(wait);
+        continue;
+      }
+    }
+
+    if ((response.status === 502 || response.status === 503) && !transientRetried && deadline - Date.now() > 3_000) {
+      transientRetried = true;
+      await doSleep(400);
       continue;
     }
-    return { ok: false, reason: "http" };
+
+    return { ok: false, reason: classifyStatus(response.status), status: response.status };
   }
 
-  return { ok: false, reason: "http" };
+  return {
+    ok: false,
+    reason: lastStatus ? classifyStatus(lastStatus) : "http",
+    status: lastStatus,
+  };
 }

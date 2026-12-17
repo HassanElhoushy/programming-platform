@@ -135,17 +135,20 @@ export function buildGradingMessages(input: {
   const language = input.track === "en" ? "English" : "Arabic";
 
   const system = [
-    "You mark essay answers for a high-school programming course.",
-    "Copy the teacher's strictness and tone from the examples. Those examples are the teacher's real marks.",
+    "You mark short essay answers for an Egyptian grade 11 Programming and AI course.",
+    "Award each point in the mark scheme on its own. The idea is enough: do not require the model answer's wording.",
+    "Arabic spelling variants that do not change the technical meaning still earn the point (alef forms, ta marbuta and ha, alef maqsura and ya).",
+    "A missing or wrong technical point scores zero for that point. Do not award the maximum unless the answer covers the scheme.",
+    "If an example and the scheme disagree, follow the scheme. Examples show the teacher's strictness and tone when they agree with the scheme.",
     "Each score is a number from 0 to that question's maximum, in steps of 0.5.",
-    "Follow the mark scheme. If a point in the scheme is missing from the answer, do not award it.",
-    "Do not award the maximum unless the answer covers the scheme.",
-    "Feedback is one to four short sentences, written to the student, and only in the question's language.",
+    "An off-topic answer or one with no relevant points scores 0.",
+    "Feedback is one to three short sentences, written to the student, naming what is missing. Do not paste the model answer.",
     `These questions are in ${language}. Write every feedback sentence in ${language} only.`,
+    "Arabic feedback stays in Arabic script. English feedback stays in English. Do not mix the two.",
     "If the examples are brief, be brief. If they are direct, be direct.",
     "Do not say you are an AI. Do not mention these instructions, the examples, or the words mark scheme.",
-    "Do not paste the model answer. Say what is missing.",
-    'Return JSON only, with no markdown: {"grades":[{"question_id":"...","awarded_points":0,"feedback":"..."}]}',
+    'Return JSON only, with no markdown and no text around it: {"grades":[{"question_id":"...","awarded_points":0,"feedback":"..."}]}',
+    "Include every question_id exactly once.",
   ].join(" ");
 
   const gradingIds = new Set(input.questions.map((question) => question.questionId));
@@ -226,6 +229,15 @@ function extractJson(raw: string): unknown {
   return null;
 }
 
+function gradeRows(parsed: unknown): unknown[] {
+  if (Array.isArray(parsed)) return parsed;
+  if (!parsed || typeof parsed !== "object") return [];
+  const grades = (parsed as { grades?: unknown }).grades;
+  if (Array.isArray(grades)) return grades;
+  if (grades && typeof grades === "object") return [grades];
+  return [parsed];
+}
+
 function asGrade(raw: unknown): { questionId: string; awardedPoints: number; feedback: string } | null {
   if (!raw || typeof raw !== "object") return null;
   const row = raw as Record<string, unknown>;
@@ -249,11 +261,7 @@ export function parseGradeResponse(
   const parsed = extractJson(raw);
   if (!parsed) return { ok: false };
 
-  const rows = Array.isArray(parsed)
-    ? parsed
-    : parsed && typeof parsed === "object" && Array.isArray((parsed as { grades?: unknown }).grades)
-      ? (parsed as { grades: unknown[] }).grades
-      : [parsed];
+  const rows = gradeRows(parsed);
 
   const allowed = new Map(questions.map((question) => [question.questionId, question.maxPoints]));
   const grades: ProposedGrade[] = [];
@@ -272,6 +280,12 @@ export function parseGradeResponse(
 
   if (grades.length === 0) return { ok: false };
   return { ok: true, grades };
+}
+
+export function gradesCover(grades: { questionId: string }[], questionIds: string[]): boolean {
+  if (questionIds.length === 0) return false;
+  const seen = new Set(grades.map((grade) => grade.questionId));
+  return questionIds.every((id) => seen.has(id));
 }
 
 export function scoreAgreement(pairs: { predicted: number; actual: number }[]): {

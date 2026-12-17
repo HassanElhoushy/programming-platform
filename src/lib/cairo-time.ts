@@ -1,4 +1,4 @@
-/** بداية يوم القاهرة كـ UTC، عشان عدّ الرسائل يطابق date_trunc في Postgres. */
+/** بداية يوم القاهرة كـ UTC، عشان العدّ يطابق date_trunc في Postgres. */
 export function cairoDayStart(now: Date): Date {
   const fmt = new Intl.DateTimeFormat("en-US", {
     timeZone: "Africa/Cairo",

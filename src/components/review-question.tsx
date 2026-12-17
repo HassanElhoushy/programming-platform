@@ -159,7 +159,7 @@ export function ReviewQuestionCard({
               <Badge tone="wait">{en ? "Marked by AI" : "تصحيح بالذكاء الاصطناعي"}</Badge>
             ) : null}
           </div>
-          <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink">
+          <p dir="auto" className="whitespace-pre-wrap text-sm leading-relaxed text-ink">
             {question.feedback}
           </p>
         </div>
@@ -202,7 +202,7 @@ function ModelAnswer({ text, locale = "ar" }: { text: string; locale?: UiLocale 
         {en ? "Model answer" : "الإجابة النموذجية"}
       </summary>
 
-      <p className="mt-2 whitespace-pre-wrap rounded-[6px] border-[0.5px] border-accent-line bg-accent-bg px-3 py-2.5 text-sm leading-relaxed text-ink">
+      <p dir="auto" className="mt-2 whitespace-pre-wrap rounded-[6px] border-[0.5px] border-accent-line bg-accent-bg px-3 py-2.5 text-sm leading-relaxed text-ink">
         {answer}
       </p>
 
@@ -215,7 +215,7 @@ function ModelAnswer({ text, locale = "ar" }: { text: string; locale?: UiLocale 
             />
             {en ? "Mark scheme" : "توزيع الدرجات"}
           </summary>
-          <p className="mt-2 whitespace-pre-wrap rounded-[6px] border-[0.5px] border-line px-3 py-2.5 text-sm leading-relaxed text-ink-2">
+          <p dir="auto" className="mt-2 whitespace-pre-wrap rounded-[6px] border-[0.5px] border-line px-3 py-2.5 text-sm leading-relaxed text-ink-2">
             {scheme}
           </p>
         </details>
@@ -434,7 +434,7 @@ function EssayReview({
       {text ? (
         <div>
           <p className="mb-1 text-xs font-medium text-ink-2">{writtenLabel}</p>
-          <p className="whitespace-pre-wrap rounded-[6px] border-[0.5px] border-line px-3 py-2.5 text-sm leading-relaxed text-ink">
+          <p dir="auto" className="whitespace-pre-wrap rounded-[6px] border-[0.5px] border-line px-3 py-2.5 text-sm leading-relaxed text-ink">
             {text}
           </p>
         </div>

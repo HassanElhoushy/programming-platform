@@ -3,18 +3,13 @@ import { MotionBackdrop } from "@/components/motion-backdrop";
 import { requireStudent } from "@/lib/auth";
 import type { UiLocale } from "@/lib/format";
 import { motionBackgroundEnabled } from "@/lib/motion-background";
-import { canUseStudyAssistant } from "@/lib/study/access";
-import { studyAssistantConfigured } from "@/lib/study/config";
-import { studentNav } from "@/lib/study/nav";
+import { studentNav } from "@/lib/student-nav";
 
 export default async function StudentLayout({ children }: LayoutProps<"/">) {
   const session = await requireStudent();
   const locale: UiLocale = session.profile.track === "en" ? "en" : "ar";
   const motion = await motionBackgroundEnabled();
-  const items = studentNav(
-    locale,
-    canUseStudyAssistant(session.profile, studyAssistantConfigured()),
-  );
+  const items = studentNav(locale);
 
   return (
     <div lang={locale === "en" ? "en" : "ar"} dir={locale === "en" ? "ltr" : "rtl"} className="relative min-h-dvh">
