@@ -5,7 +5,7 @@ import { AuthShell } from "@/components/auth-shell";
 
 import { SignupForm } from "./signup-form";
 
-export const metadata = { title: "انشئ حساب جديد · منصة البرمجة" };
+export const metadata = { title: "انشئ حساب جديد" };
 
 export default function SignupPage() {
   return (

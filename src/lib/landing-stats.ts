@@ -71,6 +71,11 @@ function pick(count: number | null, fallback: number): number {
   return Math.trunc(count);
 }
 
+/** الأربعة وقعوا. صفر من غير خطأ عدّ صحيح ومش فشل. */
+export function allLandingCountsFailed(counts: readonly HeadCount[]): boolean {
+  return counts.length > 0 && counts.every((count) => count.error !== null);
+}
+
 /**
  * فشل استعلام واحد يرجّع احتياطي خانته بس. صفر عدّ صحيح (جدول فاضي)
  * مش فشل. رمي الاستثناء — مفتاح ناقص أو شبكة — يرجّع الشريط كله من الاحتياطي.

@@ -1,4 +1,5 @@
 import { BASIC_PRICE_EGP, whatsappHref } from "@/app/offer-config";
+import { brand } from "@/lib/brand";
 import type { ContentTrack } from "@/lib/types";
 
 /**
@@ -15,7 +16,7 @@ export function activationWhatsAppHref(input: {
   const email = input.email?.trim();
   const text = [
     `السلام عليكم، أنا ${input.fullName.trim()}، طالب ${trackLabel}.`,
-    `عملت حساب على منصة البرمجة برقم ${input.phone}${email ? ` والإيميل ${email}` : ""}.`,
+    `عملت حساب على ${brand.ar.short} برقم ${input.phone}${email ? ` والإيميل ${email}` : ""}.`,
     `ببعت إيصال دفع الباقة الأساسية (${BASIC_PRICE_EGP} جنيه) عشان يتفعّل الحساب بعد تأكيد الدفع.`,
   ].join(" ");
   return whatsappHref(text);

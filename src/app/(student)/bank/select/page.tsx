@@ -6,6 +6,7 @@ import { visiblePickerChapters } from "./review-solved";
 import { SubscribePanel } from "@/components/subscribe-panel";
 import { PageHeader, QueryError } from "@/components/ui/primitives";
 import { requireStudent } from "@/lib/auth";
+import { studentPageMetadata } from "@/lib/brand";
 import {
   bankChapterHint,
   bankChapterName,
@@ -14,6 +15,10 @@ import {
   reviewScope,
   type UiLocale,
 } from "@/lib/format";
+import {
+  resolveBankSummary,
+  tallyQuestionProgress,
+} from "@/lib/bank-summary";
 import { fetchAllPages } from "@/lib/postgrest-pages";
 import { createClient } from "@/lib/supabase/server";
 
@@ -25,15 +30,12 @@ export async function generateMetadata({
   const params = await searchParams;
   const session = await requireStudent();
   const en = session.profile.track === "en";
-  return {
-    title: en
-      ? params.mode === "review"
-        ? "Review what you solved · Question bank"
-        : "Choose your lessons · Question bank"
-      : params.mode === "review"
-        ? "راجع اللي اتحل · بنك الأسئلة"
-        : "اختار دروسك · بنك الأسئلة",
-  };
+  const review = params.mode === "review";
+  return studentPageMetadata(
+    review ? "راجع اللي اتحل · بنك الأسئلة" : "اختار دروسك · بنك الأسئلة",
+    review ? "Review what you solved · Question bank" : "Choose your lessons · Question bank",
+    en,
+  );
 }
 
 interface BankRow {
@@ -85,14 +87,17 @@ export default async function BankSelectPage({
 
   const supabase = await createClient();
 
-  const banksRes = await supabase
-    .from("exams")
-    .select(
-      "id, lesson_id, lessons(id, position, title, kind, chapters(id, position, title, kind))",
-    )
-    .eq("kind", "bank")
-    .eq("is_open", true)
-    .is("archived_at", null);
+  const [banksRes, summaryRes] = await Promise.all([
+    supabase
+      .from("exams")
+      .select(
+        "id, lesson_id, lessons(id, position, title, kind, chapters(id, position, title, kind))",
+      )
+      .eq("kind", "bank")
+      .eq("is_open", true)
+      .is("archived_at", null),
+    supabase.rpc("get_bank_summary"),
+  ]);
 
   if (banksRes.error) return <QueryError message={banksRes.error.message} locale={locale} />;
 
@@ -110,55 +115,61 @@ export default async function BankSelectPage({
     );
   }
 
-  const [questionsRes, progressRes] = await Promise.all([
-    fetchAllPages<{ id: string; exam_id: string }>((from, to) =>
-      supabase
-        .from("questions")
-        .select("id, exam_id")
-        .in("exam_id", bankIds)
-        .order("id", { ascending: true })
-        .range(from, to),
-    ),
-    fetchAllPages<{ question_id: string; state: string; forgot: boolean | null }>((from, to) =>
-      supabase
-        .from("bank_progress")
-        .select("question_id, state, forgot")
-        .order("question_id", { ascending: true })
-        .range(from, to),
-    ),
-  ]);
+  const summary = await resolveBankSummary({
+    data: summaryRes.data,
+    error: summaryRes.error,
+    legacy: async () => {
+      const [questionsRes, progressRes] = await Promise.all([
+        fetchAllPages<{ id: string; exam_id: string }>((from, to) =>
+          supabase
+            .from("questions")
+            .select("id, exam_id")
+            .in("exam_id", bankIds)
+            .order("id", { ascending: true })
+            .range(from, to),
+        ),
+        fetchAllPages<{ question_id: string; state: string; forgot: boolean | null }>((from, to) =>
+          supabase
+            .from("bank_progress")
+            .select("question_id, state, forgot")
+            .order("question_id", { ascending: true })
+            .range(from, to),
+        ),
+      ]);
+      if (questionsRes.error) return { counts: [], error: questionsRes.error };
+      if (progressRes.error) return { counts: [], error: progressRes.error };
+      return {
+        counts: tallyQuestionProgress(
+          (questionsRes.data ?? []).map((question) => ({
+            id: question.id,
+            examId: question.exam_id,
+          })),
+          (progressRes.data ?? []).map((row) => ({
+            questionId: row.question_id,
+            state: row.state,
+            forgot: !!row.forgot,
+          })),
+        ),
+        error: null,
+      };
+    },
+  });
 
-  if (questionsRes.error) return <QueryError message={questionsRes.error.message} locale={locale} />;
-  if (progressRes.error) return <QueryError message={progressRes.error.message} locale={locale} />;
+  if (summary.error || !summary.counts) {
+    return (
+      <QueryError
+        message={summary.error?.message ?? (en ? "Could not load the question bank." : "تعذّر تحميل بنك الأسئلة.")}
+        locale={locale}
+      />
+    );
+  }
 
-  const progressOf = new Map(
-    (progressRes.data ?? []).map((p) => [
-      p.question_id,
-      { state: p.state as string, forgot: !!p.forgot },
+  const statsOf = new Map(
+    summary.counts.map((row) => [
+      row.examId,
+      { total: row.total, mastered: row.mastered, todo: row.todo, forgot: row.forgot },
     ]),
   );
-
-  /* عدّادات كل بنك: مثبَّت، ومحتاج شغل، ومحتاج مراجعة */
-  const statsOf = new Map<
-    string,
-    { total: number; mastered: number; todo: number; forgot: number }
-  >();
-
-  for (const q of questionsRes.data ?? []) {
-    const stats =
-      statsOf.get(q.exam_id) ?? { total: 0, mastered: 0, todo: 0, forgot: 0 };
-    const progress = progressOf.get(q.id);
-
-    stats.total += 1;
-    if (progress?.state === "correct") {
-      stats.mastered += 1;
-      if (progress.forgot) stats.forgot += 1;
-    } else {
-      stats.todo += 1;
-    }
-
-    statsOf.set(q.exam_id, stats);
-  }
 
   /* الشجرة: فصل ← دروسه التي لها بنك */
   const byChapter = new Map<string, PickerChapter>();

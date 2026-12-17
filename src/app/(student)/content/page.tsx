@@ -4,6 +4,7 @@ import { BookOpen, ChevronLeft } from "lucide-react";
 import { SubscribePanel } from "@/components/subscribe-panel";
 import { EmptyState, PageHeader } from "@/components/ui/primitives";
 import { requireStudent } from "@/lib/auth";
+import { studentPageMetadata } from "@/lib/brand";
 import { chapterHint, chapterName, lessonName, reviewScope, type UiLocale } from "@/lib/format";
 import { readSchoolYear, schoolYearIsOpen } from "@/lib/school-year";
 import { createClient } from "@/lib/supabase/server";
@@ -11,7 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 export async function generateMetadata() {
   const session = await requireStudent();
   return {
-    title: session.profile.track === "en" ? "Content · Programming" : "المحتوى · منصة البرمجة",
+    ...studentPageMetadata("المحتوى", "Content", session.profile.track === "en"),
   };
 }
 export const dynamic = "force-dynamic";
@@ -29,16 +30,10 @@ export default async function ContentPage() {
   const locale: UiLocale = session.profile.track === "en" ? "en" : "ar";
   const en = locale === "en";
   const pending = session.profile.status === "pending";
-  const schoolYear = pending ? null : await readSchoolYear();
-  const expired =
-    !pending &&
-    session.profile.full_access &&
-    schoolYear !== null &&
-    !schoolYear.error &&
-    !schoolYearIsOpen(schoolYear.endsOn);
   const supabase = await createClient();
 
-  const [chaptersRes, filesRes, examsRes] = await Promise.all([
+  const [schoolYear, chaptersRes, filesRes, examsRes] = await Promise.all([
+    pending ? Promise.resolve(null) : readSchoolYear(),
     supabase
       .from("chapters")
       .select("id, title, position, kind, lessons(id, title, position, kind, video_url)")
@@ -47,6 +42,12 @@ export default async function ContentPage() {
     supabase.from("lesson_files").select("id, lesson_id").is("archived_at", null),
     supabase.from("exams").select("id, lesson_id, kind").is("archived_at", null),
   ]);
+  const expired =
+    !pending &&
+    session.profile.full_access &&
+    schoolYear !== null &&
+    !schoolYear.error &&
+    !schoolYearIsOpen(schoolYear.endsOn);
 
   const chapters = chaptersRes.data ?? [];
 

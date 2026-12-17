@@ -2,13 +2,9 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { LogoWordmark } from "@/components/logo";
-import {
-  landingFacts,
-  landingStatsClient,
-  loadLandingFacts,
-  type LandingFact,
-} from "@/lib/landing-stats";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { brand } from "@/lib/brand";
+import { readCachedLandingFacts } from "@/lib/landing-cache";
+import { landingFacts, type LandingFact } from "@/lib/landing-stats";
 
 import { LandingField } from "./landing-field";
 import { OfferGrid } from "./landing-offer";
@@ -24,7 +20,7 @@ async function readLandingFacts(): Promise<LandingFact[]> {
     return landingFacts(null);
   }
   try {
-    return await loadLandingFacts(landingStatsClient(createAdminClient()));
+    return await readCachedLandingFacts();
   } catch {
     return landingFacts(null);
   }
@@ -109,7 +105,7 @@ export async function Landing() {
               <div className="text-center md:col-span-7 md:text-start">
                 <p className="text-3xl font-bold tracking-tight text-slate-900">حسن الحوشي</p>
                 <p className="mt-4 text-sm leading-relaxed text-slate-600 sm:text-base">
-                  خريج Computer Science ومدرب سابق في Udacity، أسّس منصة البرمجة لطلبة
+                  خريج Computer Science ومدرب سابق في Udacity، أسّس {brand.ar.short} لطلبة
                   البكالوريا المصرية في المسارين العربي واللغات. الشرح والتدريبات والامتحانات
                   من إعداده، وعلى المنصة تذاكر وتحل وتتابع نتيجتك.
                 </p>
@@ -209,6 +205,7 @@ export async function Landing() {
         <div className="mx-auto flex w-full max-w-5xl items-start justify-between gap-6 px-5 py-5">
           <div className="flex flex-col items-start gap-1">
             <LogoWordmark />
+            <p className="text-xs leading-relaxed text-ink-3">{brand.ar.full}</p>
             <p className="text-xs leading-relaxed text-ink-3">
               الصف الثاني الثانوي · البكالوريا المصرية
             </p>

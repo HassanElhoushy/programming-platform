@@ -8,6 +8,7 @@ import { describe, it } from "node:test";
 
 import {
   LANDING_STATS_FALLBACK,
+  allLandingCountsFailed,
   landingFacts,
   loadLandingFacts,
   type HeadCount,
@@ -79,6 +80,17 @@ describe("landingFacts", () => {
       facts.map((fact) => fact.value),
       ["0", "23", "59", "1905"],
     );
+  });
+});
+
+describe("allLandingCountsFailed", () => {
+  it("الأربعة وقعوا، والصفر لوحده مش فشل", () => {
+    assert.equal(
+      allLandingCountsFailed([fail("a"), fail("b"), fail("c"), fail("d")]),
+      true,
+    );
+    assert.equal(allLandingCountsFailed([ok(0), fail("b"), fail("c"), fail("d")]), false);
+    assert.equal(allLandingCountsFailed([]), false);
   });
 });
 

@@ -355,6 +355,7 @@ export default async function AdminExamPage({
                       {!isVoided && attempt.status !== "in_progress" ? (
                         <Link
                           href={`/admin/grading/${attempt.id}`}
+                          prefetch={false}
                           className="btn btn-secondary text-xs"
                         >
                           افتح التسليم

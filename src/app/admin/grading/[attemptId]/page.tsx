@@ -29,30 +29,35 @@ export default async function GradeAttemptPage({
   const session = await requireStaff();
   const isAdmin = session.profile.role === "admin";
   const supabase = await createClient();
+  const availability = aiAvailability();
 
-  const { data, error } = await supabase.rpc("get_attempt_review", {
-    p_attempt_id: attemptId,
-  });
+  const [reviewRes, studentRes, gradingMode, suggestionsRes] = await Promise.all([
+    supabase.rpc("get_attempt_review", { p_attempt_id: attemptId }),
+    // تسمية المفتاح إجبارية: exam_attempts مرتبط بـ profiles عبر student_id
+    // وعبر voided_by، فترك الاسم مجرداً يجعل PostgREST يرفض الاستعلام.
+    supabase
+      .from("exam_attempts")
+      .select("student_id, profiles!exam_attempts_student_id_fkey(full_name, phone)")
+      .eq("id", attemptId)
+      .maybeSingle(),
+    availability === "ready" ? loadAiGradingMode() : Promise.resolve("unavailable" as const),
+    supabase
+      .from("ai_grade_suggestions")
+      .select("question_id, awarded_points, feedback")
+      .eq("attempt_id", attemptId),
+  ]);
+  const { data, error } = reviewRes;
 
   if (error || !data) notFound();
 
   const review = data as AttemptReview;
-
-  // تسمية المفتاح إجبارية: exam_attempts مرتبط بـ profiles عبر student_id
-  // وعبر voided_by، فترك الاسم مجرداً يجعل PostgREST يرفض الاستعلام.
-  const { data: student } = await supabase
-    .from("exam_attempts")
-    .select("student_id, profiles!exam_attempts_student_id_fkey(full_name, phone)")
-    .eq("id", attemptId)
-    .maybeSingle();
+  const student = studentRes.data;
 
   const profile = student?.profiles as unknown as {
     full_name: string;
     phone: string;
   } | null;
 
-  const availability = aiAvailability();
-  const gradingMode = availability === "ready" ? await loadAiGradingMode() : "unavailable";
   const aiMode = availability === "ready" && gradingMode !== "unavailable" ? gradingMode : null;
 
   // قراءة الاقتراح المحفوظ فقط. تشغيل الموديل من زرار النموذج،
@@ -60,15 +65,11 @@ export default async function GradeAttemptPage({
   const suggestionMap: Record<string, { awarded_points: number; feedback: string }> = {};
   let suggestionError: string | null = null;
   if (aiMode) {
-    const { data: suggestionRows, error: suggestionReadError } = await supabase
-      .from("ai_grade_suggestions")
-      .select("question_id, awarded_points, feedback")
-      .eq("attempt_id", attemptId);
-    if (suggestionReadError) {
+    if (suggestionsRes.error) {
       suggestionError =
         "تعذّر قراءة الاقتراحات المحفوظة. اكتب الدرجة بنفسك، أو شغّل التصحيح من الزرار تحت.";
     } else {
-      for (const row of suggestionRows ?? []) {
+      for (const row of suggestionsRes.data ?? []) {
         suggestionMap[row.question_id] = {
           awarded_points: Number(row.awarded_points),
           feedback: row.feedback ?? "",

@@ -5,7 +5,7 @@ import { AuthShell } from "@/components/auth-shell";
 
 import { ForgotPasswordForm } from "./forgot-password-form";
 
-export const metadata = { title: "نسيت كلمة السر · منصة البرمجة" };
+export const metadata = { title: "نسيت كلمة السر" };
 
 export default async function ForgotPasswordPage({
   searchParams,

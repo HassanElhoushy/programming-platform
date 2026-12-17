@@ -362,7 +362,8 @@ describe("إعادة الاقتراح", () => {
 
     assert.equal(page.includes("prepareAttempt"), false);
     assert.match(page, /from\("ai_grade_suggestions"\)/);
-    assert.match(page, /suggestionReadError/);
+    assert.match(page, /suggestionsRes\.error/);
+    assert.match(page, /Promise\.all\(/);
     assert.equal(queue.includes("prepareAttempt"), false);
     assert.match(queue, /from\("ai_grade_suggestions"\)/);
     assert.match(form, /اقترح الدرجات/);

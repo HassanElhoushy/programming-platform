@@ -5,6 +5,8 @@ import { BankRunner, type BankQuestion } from "./bank-runner";
 import { SubscribePanel } from "@/components/subscribe-panel";
 import { QueryError } from "@/components/ui/primitives";
 import { requireStudent } from "@/lib/auth";
+import { resolvePracticePool, type PracticePoolRow } from "@/lib/bank-summary";
+import { studentPageMetadata } from "@/lib/brand";
 import { fetchAllPages } from "@/lib/postgrest-pages";
 import { createClient } from "@/lib/supabase/server";
 import type { UiLocale } from "@/lib/format";
@@ -13,7 +15,11 @@ import { tierRank } from "@/lib/types";
 export async function generateMetadata() {
   const session = await requireStudent();
   return {
-    title: session.profile.track === "en" ? "Practice · Question bank" : "تدريب · بنك الأسئلة",
+    ...studentPageMetadata(
+      "تدريب · بنك الأسئلة",
+      "Practice · Question bank",
+      session.profile.track === "en",
+    ),
   };
 }
 export const dynamic = "force-dynamic";
@@ -29,10 +35,78 @@ const SESSION_SIZE = 25;
  *   correct      مثبَّت
  *   correct+     محتاج مراجعة — كان مثبَّتاً ثم أخطأ فيه
  */
-interface Progress {
-  state: string;
-  forgot: boolean;
-  updated_at: string;
+function toSortable(rows: PracticePoolRow[], titles: Map<string, string>): Sortable[] {
+  return rows.map((row) => ({
+    id: row.id,
+    exam_id: row.examId,
+    type: "",
+    body: "",
+    points: 0,
+    blank_count: 0,
+    tier: row.tier,
+    bank_title: titles.get(row.examId) ?? "",
+    options: [],
+    state: row.state,
+    forgot: row.forgot,
+    seen_at: row.seenAt,
+    position: row.position,
+  }));
+}
+
+async function legacyPracticePool(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  bankIds: string[],
+) {
+  const [questionsRes, progressRes] = await Promise.all([
+    fetchAllPages<{
+      id: string;
+      exam_id: string;
+      tier: string | null;
+      position: number;
+    }>((from, to) =>
+      supabase
+        .from("questions")
+        .select("id, exam_id, tier, position")
+        .in("exam_id", bankIds)
+        .neq("type", "essay")
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
+    fetchAllPages<{
+      question_id: string;
+      state: string;
+      forgot: boolean | null;
+      updated_at: string;
+    }>((from, to) =>
+      supabase
+        .from("bank_progress")
+        .select("question_id, state, forgot, updated_at")
+        .order("question_id", { ascending: true })
+        .range(from, to),
+    ),
+  ]);
+  if (questionsRes.error) return { rows: [], error: questionsRes.error };
+  if (progressRes.error) return { rows: [], error: progressRes.error };
+
+  const progressOf = new Map(
+    (progressRes.data ?? []).map((row) => [
+      row.question_id,
+      { state: row.state, forgot: !!row.forgot, updated_at: row.updated_at },
+    ]),
+  );
+  const rows: PracticePoolRow[] = (questionsRes.data ?? []).map((question) => {
+    const progress = progressOf.get(question.id);
+    return {
+      id: question.id,
+      examId: question.exam_id,
+      tier: question.tier,
+      position: question.position,
+      state: progress?.state ?? null,
+      forgot: progress?.forgot ?? false,
+      seenAt: progress?.updated_at ?? null,
+    };
+  });
+  return { rows, error: null };
 }
 
 export default async function BankPracticePage({
@@ -98,92 +172,63 @@ export default async function BankPracticePage({
   }
 
   /*
-   * الاختيارات لا تُجلب مع الأسئلة. صلاحية كل صف اختيار تستدعي دالة على
-   * الامتحان، وجلب كل اختيارات المسار (آلاف الصفوف) كان يعلّق الصفحة ثم
-   * يسقط الطلب، فتظهر «مفيش أسئلة» وبنك الدرس فيه أسئلة. نجلب أسئلة
-   * النطاق أولاً على صفحات مرتبة بمعرّف السؤال، عشان القصّ عند ألف صف
-   * ما يشيّلش دروساً من الجلسة، ثم اختيارات الجلسة وحدها بعد قصّها.
-   * ترتيب الجلسة نفسه بيحصل بعد كده في الذاكرة من position والحالة.
+   * الترتيب محتاج حالة السؤال ومستواه، مش نصه. الدالة ترجع المفاتيح في
+   * jsonb واحد عشان حدّ الألف ما يقصّش الجلسة. النص والاختيارات للخمسة
+   * وعشرين اللي هيتعرضوا بس. لو الدالة مش موجودة، الصفحات القديمة.
    */
-  const [questionsRes, progressRes] = await Promise.all([
-    fetchAllPages<{
-      id: string;
-      exam_id: string;
-      type: string;
-      body: string;
-      points: number;
-      blank_count: number;
-      tier: string | null;
-      position: number;
-    }>((from, to) =>
-      supabase
-        .from("questions")
-        .select("id, exam_id, type, body, points, blank_count, tier, position")
-        .in("exam_id", bankIds)
-        .neq("type", "essay")
-        .order("id", { ascending: true })
-        .range(from, to),
-    ),
-    fetchAllPages<{
-      question_id: string;
-      state: string;
-      forgot: boolean | null;
-      updated_at: string;
-    }>((from, to) =>
-      supabase
-        .from("bank_progress")
-        .select("question_id, state, forgot, updated_at")
-        .order("question_id", { ascending: true })
-        .range(from, to),
-    ),
-  ]);
-
-  if (questionsRes.error) return <QueryError message={questionsRes.error.message} locale={locale} />;
-  if (progressRes.error) return <QueryError message={progressRes.error.message} locale={locale} />;
-
-  const progressOf = new Map<string, Progress>(
-    (progressRes.data ?? []).map((p) => [
-      p.question_id,
-      { state: p.state as string, forgot: !!p.forgot, updated_at: p.updated_at },
-    ]),
-  );
+  const poolRes = await supabase.rpc("get_bank_practice_pool", { p_exam_ids: bankIds });
+  const pool = await resolvePracticePool({
+    data: poolRes.data,
+    error: poolRes.error,
+    legacy: () => legacyPracticePool(supabase, bankIds),
+  });
+  if (pool.error || !pool.rows) {
+    return (
+      <QueryError
+        message={pool.error?.message ?? (locale === "en" ? "Could not load the questions." : "تعذّر تحميل الأسئلة.")}
+        locale={locale}
+      />
+    );
+  }
 
   const titleOf = new Map(banks.map((b) => [b.id, b.title]));
+  const ordered = review ? reviewOrder(toSortable(pool.rows, titleOf)) : workOrder(toSortable(pool.rows, titleOf));
+  const picked = ordered.slice(0, SESSION_SIZE);
 
-  const all = (questionsRes.data ?? []).map((q) => {
-    const progress = progressOf.get(q.id);
-    return {
-      id: q.id,
-      exam_id: q.exam_id,
-      type: q.type,
-      body: q.body,
-      points: Number(q.points),
-      blank_count: q.blank_count,
-      tier: q.tier as string | null,
-      bank_title: titleOf.get(q.exam_id) ?? "",
-      options: [] as { id: string; body: string; role: "item" | "choice" }[],
-      state: progress?.state ?? null,
-      forgot: progress?.forgot ?? false,
-      seen_at: progress?.updated_at ?? null,
-      position: q.position as number,
-    };
+  if (picked.length === 0) return <NothingHere review={review} locale={locale} />;
+
+  const pickedIds = picked.map((question) => question.id);
+  const [detailsRes, optionsRes] = await Promise.all([
+    supabase
+      .from("questions")
+      .select("id, type, body, points, blank_count")
+      .in("id", pickedIds),
+    supabase
+      .from("question_options")
+      .select("id, question_id, position, body, role")
+      .in("question_id", pickedIds)
+      .order("position"),
+  ]);
+
+  if (detailsRes.error) return <QueryError message={detailsRes.error.message} locale={locale} />;
+  if (optionsRes.error) return <QueryError message={optionsRes.error.message} locale={locale} />;
+
+  const detailOf = new Map((detailsRes.data ?? []).map((question) => [question.id, question]));
+  const session = picked.flatMap((question) => {
+    const detail = detailOf.get(question.id);
+    if (!detail) return [];
+    return [
+      {
+        ...question,
+        type: detail.type,
+        body: detail.body,
+        points: Number(detail.points),
+        blank_count: detail.blank_count,
+      },
+    ];
   });
 
-  const ordered = review ? reviewOrder(all) : workOrder(all);
-  const session = ordered.slice(0, SESSION_SIZE);
-
   if (session.length === 0) return <NothingHere review={review} locale={locale} />;
-
-  const optionsRes = await supabase
-    .from("question_options")
-    .select("id, question_id, position, body, role")
-    .in(
-      "question_id",
-      session.map((q) => q.id),
-    )
-    .order("position");
-
-  if (optionsRes.error) return <QueryError message={optionsRes.error.message} locale={locale} />;
 
   const optionsByQuestion = new Map<
     string,

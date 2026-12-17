@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* ---------------------------------------------------------------------------
-   منصة البرمجة — الهوية البصرية
+   منصة الحوشي — الهوية البصرية
    وضع فاتح فقط. لا تدرجات، ولا ظلال إلا حلقة التركيز، وحدود 0.5px.
    التسلسل الهرمي من حجم الخط ووزنه والمسافات، لا من اللون.
    الاستثناء الوحيد: شريط صفحة الزائر (--color-band). ليس وضعاً ليلياً — انظر HANDOFF.
@@ -95,6 +95,56 @@
   }
   .card-hover:hover {
     border-color: var(--color-line-strong);
+  }
+
+  /* شريط النقرة. بيملى من بداية السطر: يمين في العربي وشمال في الإنجليزي. */
+  .nav-progress {
+    height: 100%;
+    width: 100%;
+    background-color: var(--color-accent);
+    transform: scaleX(0);
+    transform-origin: right;
+    animation: nav-progress 8s ease-out forwards;
+  }
+  .nav-progress.origin-left {
+    transform-origin: left;
+  }
+  .nav-progress-done {
+    animation: none;
+    transform: scaleX(1);
+  }
+  @keyframes nav-progress {
+    0% {
+      transform: scaleX(0);
+    }
+    12% {
+      transform: scaleX(0.35);
+    }
+    100% {
+      transform: scaleX(0.88);
+    }
+  }
+
+  .route-skeleton {
+    animation: route-skeleton 1.4s ease-in-out infinite;
+  }
+  @keyframes route-skeleton {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.55;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nav-progress {
+      animation: none;
+      transform: scaleX(0.45);
+    }
+    .route-skeleton {
+      animation: none;
+    }
   }
 
   .btn {

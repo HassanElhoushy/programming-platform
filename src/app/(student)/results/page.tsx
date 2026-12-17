@@ -4,12 +4,13 @@ import { ChevronLeft, ClipboardCheck } from "lucide-react";
 import { Badge, EmptyState, PageHeader } from "@/components/ui/primitives";
 import { formatDate, formatScore, lessonPath, percentage, type UiLocale } from "@/lib/format";
 import { requireStudent } from "@/lib/auth";
+import { studentPageMetadata } from "@/lib/brand";
 import { createClient } from "@/lib/supabase/server";
 
 export async function generateMetadata() {
   const session = await requireStudent();
   return {
-    title: session.profile.track === "en" ? "Results · Programming" : "النتائج · منصة البرمجة",
+    ...studentPageMetadata("النتائج", "Results", session.profile.track === "en"),
   };
 }
 export const dynamic = "force-dynamic";
@@ -61,10 +62,12 @@ export default async function ResultsPage() {
             const earned =
               Number(attempt.auto_score ?? 0) + Number(attempt.manual_score ?? 0);
 
+            // فتح النتيجة بيسجّل المشاهدة، فالتجهيز المسبق متقفل.
             return (
               <Link
                 key={attempt.id}
                 href={`/results/${attempt.id}`}
+                prefetch={false}
                 className="card card-hover flex items-center gap-3 px-4 py-3.5"
               >
                 <div className="min-w-0 flex-1">

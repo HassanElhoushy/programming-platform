@@ -5,6 +5,7 @@ import { ExamCard, FileRow } from "@/components/shared";
 import { SubscribePanel } from "@/components/subscribe-panel";
 import { Badge, EmptyState, SectionTitle } from "@/components/ui/primitives";
 import { requireStudent } from "@/lib/auth";
+import { studentPageMetadata } from "@/lib/brand";
 import { formatScore, type UiLocale } from "@/lib/format";
 import { readSchoolYear, schoolYearIsOpen } from "@/lib/school-year";
 import { createClient } from "@/lib/supabase/server";
@@ -12,7 +13,7 @@ import { createClient } from "@/lib/supabase/server";
 export async function generateMetadata() {
   const session = await requireStudent();
   return {
-    title: session.profile.track === "en" ? "Home · Programming" : "الرئيسية · منصة البرمجة",
+    ...studentPageMetadata("الرئيسية", "Home", session.profile.track === "en"),
   };
 }
 export const dynamic = "force-dynamic";
@@ -32,7 +33,7 @@ export default async function DashboardPage() {
    * كل الاستعلامات هنا محكومة بـ RLS: ما لا يملك الطالب صلاحيته لا يعود من
    * قاعدة البيانات أصلاً. الفلترة في الكود للترتيب والعرض فقط، لا للحماية.
    */
-  const [attemptsRes, openExamsRes, filesRes] = await Promise.all([
+  const [attemptsRes, openExamsRes, filesRes, schoolYear] = await Promise.all([
     supabase
       .from("exam_attempts")
       .select(
@@ -56,6 +57,10 @@ export default async function DashboardPage() {
       .is("archived_at", null)
       .order("created_at", { ascending: false })
       .limit(4),
+
+    session.profile.status === "active" && session.profile.full_access
+      ? readSchoolYear()
+      : Promise.resolve(null),
   ]);
 
   const attempts = (attemptsRes.data ?? []).filter((a) => {
@@ -96,10 +101,6 @@ export default async function DashboardPage() {
   const firstName = session.profile.full_name.trim().split(/\s+/)[0];
   const locale: UiLocale = session.profile.track === "en" ? "en" : "ar";
   const en = locale === "en";
-  const schoolYear =
-    session.profile.status === "active" && session.profile.full_access
-      ? await readSchoolYear()
-      : null;
   const expired =
     schoolYear !== null && !schoolYear.error && !schoolYearIsOpen(schoolYear.endsOn);
 
@@ -153,9 +154,11 @@ export default async function DashboardPage() {
         </Link>
       ) : null}
 
+      {/* فتح النتيجة بيسجّل المشاهدة، فالتجهيز المسبق متقفل. */}
       {newFeedback ? (
         <Link
           href={`/results/${newFeedback.id}`}
+          prefetch={false}
           className="card card-hover mb-4 flex items-center gap-3 px-4 py-4"
         >
           <Sparkles className="size-5 shrink-0 text-ink-3" strokeWidth={1.5} />
