@@ -33,6 +33,9 @@ type Admin = ReturnType<typeof createAdminClient>;
 
 const MODEL_TIMEOUT_MS = GRADING_CALL_TIMEOUT_MS;
 
+/** أمثلة المعايرة في الطلب الواحد. نفس السؤال أولًا، والزيادة بتطوّل التفكير. */
+const PROMPT_EXAMPLE_CAP = 4;
+
 export interface AiSuggestionView {
   question_id: string;
   awarded_points: number;
@@ -136,11 +139,66 @@ async function loadTrack(admin: Admin, examId: string): Promise<GradeTrack> {
   return chapter?.track === "en" ? "en" : "ar";
 }
 
+interface RawExampleRow {
+  attempt_id: string;
+  question_id: string;
+  response: unknown;
+  awarded_points: number | string | null;
+  feedback: string | null;
+  questions:
+    | {
+        id: string;
+        body: string;
+        points: number | string;
+        exam_id: string;
+        question_keys: { model_answer: string | null } | { model_answer: string | null }[] | null;
+      }
+    | {
+        id: string;
+        body: string;
+        points: number | string;
+        exam_id: string;
+        question_keys: { model_answer: string | null } | { model_answer: string | null }[] | null;
+      }[]
+    | null;
+}
+
+function toGradedExample(row: RawExampleRow, examIds: Set<string>): GradedExample | null {
+  const question = one(row.questions);
+  if (!question || !examIds.has(question.exam_id)) return null;
+  const text = essayText(row.response);
+  if (!text) return null;
+  const keys = one(question.question_keys);
+  return {
+    questionId: question.id,
+    examId: question.exam_id,
+    questionBody: question.body,
+    maxPoints: Number(question.points),
+    modelAnswer: keys?.model_answer ?? null,
+    answerText: text,
+    awardedPoints: Number(row.awarded_points),
+    feedback: row.feedback ?? "",
+  };
+}
+
+function exampleQuery(admin: Admin) {
+  return admin
+    .from("answers")
+    .select(
+      "attempt_id, question_id, response, awarded_points, feedback, graded_at, grade_source, questions!inner(id, body, points, type, exam_id, question_keys(model_answer))",
+    )
+    .eq("questions.type", "essay")
+    .or("grade_source.is.null,grade_source.eq.manual")
+    .not("graded_at", "is", null)
+    .not("awarded_points", "is", null);
+}
+
 async function loadExamples(
   admin: Admin,
   track: GradeTrack,
   examId: string,
   excludeAttemptId: string,
+  questionIds: string[],
 ): Promise<GradedExample[]> {
   const { data: exams } = await admin
     .from("exams")
@@ -155,46 +213,35 @@ async function loadExamples(
     if (chapter?.track === track) examIds.add(row.id as string);
   }
 
-  const { data, error } = await admin
-    .from("answers")
-    .select(
-      "attempt_id, question_id, response, awarded_points, feedback, graded_at, grade_source, questions!inner(id, body, points, type, exam_id, question_keys(model_answer))",
-    )
-    .eq("questions.type", "essay")
-    .or("grade_source.is.null,grade_source.eq.manual")
-    .not("graded_at", "is", null)
-    .not("awarded_points", "is", null)
+  /*
+   * نفس السؤال الأول، حتى لو درجاته أقدم من آخر تسليمات المسار.
+   * الباقي عينة حديثة من المسار نفسه، مش ٢٥٠ مقال من الاتنين.
+   */
+  const recent = exampleQuery(admin)
+    .in("questions.exam_id", [...examIds])
     .neq("attempt_id", excludeAttemptId)
     .order("graded_at", { ascending: false })
-    .limit(250);
+    .limit(60);
+  const same =
+    questionIds.length > 0
+      ? exampleQuery(admin)
+          .in("question_id", questionIds)
+          .neq("attempt_id", excludeAttemptId)
+          .order("graded_at", { ascending: false })
+          .limit(16)
+      : Promise.resolve({ data: [] as RawExampleRow[], error: null });
 
-  if (error || !data) return [];
+  const [sameRes, recentRes] = await Promise.all([same, recent]);
+  if (sameRes.error && recentRes.error) return [];
 
+  const seen = new Set<string>();
   const examples: GradedExample[] = [];
-  for (const row of data) {
-    const question = one(
-      row.questions as unknown as {
-        id: string;
-        body: string;
-        points: number | string;
-        exam_id: string;
-        question_keys: { model_answer: string | null } | { model_answer: string | null }[] | null;
-      } | null,
-    );
-    if (!question || !examIds.has(question.exam_id)) continue;
-    const text = essayText(row.response);
-    if (!text) continue;
-    const keys = one(question.question_keys);
-    examples.push({
-      questionId: question.id,
-      examId: question.exam_id,
-      questionBody: question.body,
-      maxPoints: Number(question.points),
-      modelAnswer: keys?.model_answer ?? null,
-      answerText: text,
-      awardedPoints: Number(row.awarded_points),
-      feedback: row.feedback ?? "",
-    });
+  for (const row of [...(sameRes.data ?? []), ...(recentRes.data ?? [])] as RawExampleRow[]) {
+    const key = `${row.attempt_id}:${row.question_id}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const example = toGradedExample(row, examIds);
+    if (example) examples.push(example);
   }
   return examples;
 }
@@ -326,7 +373,13 @@ export async function prepareAttempt(
   }
 
   if (needsModel.length > 0) {
-    const pool = await loadExamples(admin, track, attempt.exam_id as string, attemptId);
+    const pool = await loadExamples(
+      admin,
+      track,
+      attempt.exam_id as string,
+      attemptId,
+      needsModel.map((essay) => essay.questionId),
+    );
     const seenExamples = new Set<string>();
     const examples: GradedExample[] = [];
     for (const essay of needsModel) {
@@ -340,9 +393,9 @@ export async function prepareAttempt(
         if (seenExamples.has(key)) continue;
         seenExamples.add(key);
         examples.push(example);
-        if (examples.length >= 6) break;
+        if (examples.length >= PROMPT_EXAMPLE_CAP) break;
       }
-      if (examples.length >= 6) break;
+      if (examples.length >= PROMPT_EXAMPLE_CAP) break;
     }
     const questions: QuestionToGrade[] = needsModel.map((essay) => ({
       questionId: essay.questionId,
@@ -430,7 +483,8 @@ export async function prepareAttempt(
 
 /**
  * بعد تسليم الطالب. لا يقرأ الكوكيز حتى يقدر يكمل بعد إرسال الرد.
- * الوضع suggest لا ينشر. الفشل يترك الإجابة في طابور التصحيح اليدوي.
+ * التصحيح يبدأ دائمًا. الوضع auto ينشر الدرجة، والوضع suggest يحفظها
+ * لحد موافقة المدرّس. الفشل يترك الإجابة في طابور التصحيح اليدوي.
  */
 export async function autoGradeSubmittedAttempt(attemptId: string, studentId: string): Promise<void> {
   if (!readAiConfig()) return;
@@ -444,9 +498,6 @@ export async function autoGradeSubmittedAttempt(attemptId: string, studentId: st
   if (error || !attempt) return;
   if (attempt.student_id !== studentId) return;
   if (attempt.voided_at || attempt.status === "in_progress") return;
-
-  const mode = await readGradingMode(admin);
-  if (mode !== "auto") return;
 
   const result = await prepareAttempt(attemptId, { force: false, publish: "from-setting" });
   if ("error" in result) {

@@ -169,6 +169,49 @@ const arabic = buildGradingMessages({
 check("العربي يطلب عربي", arabic[0].content.includes("Arabic"));
 check("مثال نفس السؤال يتعلم", arabic[1].content.includes("same question"));
 
+const fat = "نقطة ".repeat(2000);
+const sized = buildGradingMessages({
+  track: "ar",
+  questions: [
+    { questionId: "live", body: "اشرح الخوارزمية", maxPoints: 4, modelAnswer: fat, answerText: fat },
+  ],
+  examples: [
+    {
+      questionId: "live",
+      examId: "e",
+      questionBody: fat,
+      maxPoints: 4,
+      modelAnswer: fat,
+      answerText: fat,
+      awardedPoints: 2,
+      feedback: fat,
+    },
+  ],
+});
+const sizedUser = sized[1].content;
+const exampleSlice = sizedUser.split("Questions to mark:")[0] ?? "";
+const liveSlice = sizedUser.split("Questions to mark:")[1] ?? "";
+check("مثال المعايرة أقصر من السؤال المتصحح", exampleSlice.length > 0 && exampleSlice.length < liveSlice.length);
+check("توزيع السؤال المتصحح يفضل كامل", liveSlice.includes(fat.slice(0, 1400)));
+check("المثال ما ياخدش التوزيع كامل", !exampleSlice.includes(fat.slice(0, 1400)));
+
+const studentResult = readFileSync("src/app/(student)/results/[attemptId]/page.tsx", "utf8");
+check(
+  "نتيجة الطالب من غير ذكر للتصحيح الآلي",
+  !studentResult.includes("الذكاء الاصطناعي") &&
+    !studentResult.includes("Marked by AI") &&
+    !studentResult.includes("marked automatically") &&
+    studentResult.includes("Written questions are being graded"),
+);
+const reviewCard = readFileSync("src/components/review-question.tsx", "utf8");
+check(
+  "شارة التصحيح الآلي للمدرّس بس",
+  reviewCard.includes('viewer === "teacher" && question.grade_source === "ai"'),
+);
+const grader = readFileSync("src/lib/ai/run.ts", "utf8");
+const submitFn = grader.slice(grader.indexOf("export async function autoGradeSubmittedAttempt"));
+check("التسليم يبدأ التصحيح في الوضعين", !submitFn.includes('mode !== "auto"'));
+
 const gemini: ChatConfig = {
   apiKey: "secret-key",
   baseUrl: GEMINI_OPENAI_BASE_URL,

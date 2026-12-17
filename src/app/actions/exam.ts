@@ -5,7 +5,7 @@ import { after } from "next/server";
 import { redirect } from "next/navigation";
 
 import { readAiConfig } from "@/lib/ai/config";
-import { autoGradeSubmittedAttempt } from "@/lib/ai/run";
+import { autoGradeSubmittedAttempt, readGradingMode } from "@/lib/ai/run";
 import { requireStudent } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkStorageRoom, STUDENT_BLOCK_PCT } from "@/lib/storage-quota";
@@ -51,14 +51,25 @@ export async function submitExamAction(
   const hasEssay =
     typeof data === "object" && data !== null && "has_essay" in data && data.has_essay === true;
 
-  // الإجابة اتسجلت قبل أي نداء للخدمة. لو التصحيح الآلي فشل أو اتأخر
-  // التسليم يفضل في طابور التصحيح اليدوي، ودرجة قديمة ما تتلمسش.
+  // الإجابة اتسجلت قبل أي نداء للخدمة. التصحيح يبدأ في الخلفية في
+  // الوضعين. لو فشل أو اتأخر، التسليم يفضل في طابور التصحيح اليدوي،
+  // ودرجة قديمة ما تتلمسش. الاستنى القصير للموافقة التلقائية بس،
+  // عشان درجة خلصت بدري تظهر في صفحة النتيجة. وضع المراجعة ما
+  // يستناش: الدرجة مش هتتبعت قبل موافقة المدرّس.
   if (hasEssay && readAiConfig()) {
     const job = autoGradeSubmittedAttempt(attemptId, session.id).catch((failure: unknown) => {
       console.error("ai-grade", attemptId, failure instanceof Error ? failure.name : "fail");
     });
     after(() => job);
-    await Promise.race([job, new Promise((resolve) => setTimeout(resolve, 6500))]);
+    let mode: "auto" | "suggest" | "unavailable" = "suggest";
+    try {
+      mode = await readGradingMode(createAdminClient());
+    } catch {
+      mode = "suggest";
+    }
+    if (mode === "auto") {
+      await Promise.race([job, new Promise((resolve) => setTimeout(resolve, 6500))]);
+    }
   }
 
   redirect(`/results/${attemptId}?submitted=1`);
