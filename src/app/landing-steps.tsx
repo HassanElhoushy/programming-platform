@@ -6,7 +6,7 @@ import { ChevronDown } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-import { BASIC_PRICE_EGP, whatsappHref } from "./offer-config";
+import { BASIC_PRICE_EGP, PAYMENT_METHODS, WHATSAPP_LOCAL, whatsappHref } from "./offer-config";
 import { Reveal } from "./landing-reveal";
 
 /** إيد السبابة قريبة من أعلى صورة المشاورة */
@@ -38,7 +38,7 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
             rel="noreferrer"
             className="font-medium text-accent underline-offset-4 hover:underline"
           >
-            واتساب 01501584998
+            واتساب <span className="tnum">{WHATSAPP_LOCAL}</span>
           </a>
         </p>
       </>
@@ -66,8 +66,8 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
     q: "اشترك ازاي؟",
     a: (
       <p>
-        اعمل حساب، والدرس الأول مجاني. بعدين حوّل {BASIC_PRICE_EGP} جنيه عن طريق إنستاباي
-        أو فودافون كاش، وابعت صورة الإيصال على{" "}
+        اعمل حساب، والدرس الأول مجاني. بعدين حوّل {BASIC_PRICE_EGP} جنيه عن طريق{" "}
+        {PAYMENT_METHODS.map((method) => method.labelAr).join(" أو ")}، وابعت صورة الإيصال على{" "}
         <a
           href={whatsappHref()}
           target="_blank"

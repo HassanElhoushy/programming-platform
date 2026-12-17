@@ -1,8 +1,10 @@
+import { BASIC_PRICE_EGP, whatsappHref } from "@/app/offer-config";
 import type { ContentTrack } from "@/lib/types";
 
-/** نفس رقم صفحة الانتظار. الرسالة الجاهزة تتغيّر حسب السبب، والزر واحد. */
-const WHATSAPP_PHONE = "201501584998";
-
+/**
+ * رسالة التفعيل جاهزة مع الإيصال. النص بالعربي لأن المدرّس بيقرأ الرسالة،
+ * حتى لو واجهة الطالب إنجليزي. الرقم والسعر من إعداد العرض، مش مكتوبين هنا.
+ */
 export function activationWhatsAppHref(input: {
   fullName: string;
   phone: string;
@@ -13,7 +15,8 @@ export function activationWhatsAppHref(input: {
   const email = input.email?.trim();
   const text = [
     `السلام عليكم، أنا ${input.fullName.trim()}، طالب ${trackLabel}.`,
-    `عملت حساب على منصة البرمجة برقم ${input.phone}${email ? ` والإيميل ${email}` : ""}، ومحتاج تفعيل الحساب.`,
+    `عملت حساب على منصة البرمجة برقم ${input.phone}${email ? ` والإيميل ${email}` : ""}.`,
+    `ببعت إيصال دفع الباقة الأساسية (${BASIC_PRICE_EGP} جنيه) عشان يتفعّل الحساب بعد تأكيد الدفع.`,
   ].join(" ");
-  return `https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent(text)}`;
+  return whatsappHref(text);
 }
