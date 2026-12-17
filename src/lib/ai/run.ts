@@ -6,6 +6,8 @@ import {
   GEMINI_GRADING_FALLBACK_MODEL,
   GRADING_CALL_TIMEOUT_MS,
   gradingFailureMessage,
+  logGradingFailure,
+  nextGradingTimeoutMs,
   postChatCompletion,
   type ChatConfig,
   type ChatFailureReason,
@@ -62,10 +64,14 @@ async function markEssays(
 ): Promise<{ ok: true; content: string; model: string } | { error: string; reason: ChatFailureReason }> {
   const ids = questions.map((question) => question.questionId);
   let modelUsed = config.model;
+  const startedAt = Date.now();
+  const deadline = startedAt + MODEL_TIMEOUT_MS;
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
+    const timeoutMs = nextGradingTimeoutMs(deadline);
+    if (timeoutMs === null) break;
     const chat = await postChatCompletion(config, messages, {
-      timeoutMs: MODEL_TIMEOUT_MS,
+      timeoutMs,
       fallbackModel: GEMINI_GRADING_FALLBACK_MODEL,
     });
     if (!chat.ok) return failure(chat.reason, chat.status);
@@ -76,6 +82,12 @@ async function markEssays(
     }
   }
 
+  logGradingFailure({
+    model: modelUsed,
+    status: 200,
+    reason: "invalid_json",
+    elapsedMs: Date.now() - startedAt,
+  });
   return failure("invalid_json");
 }
 

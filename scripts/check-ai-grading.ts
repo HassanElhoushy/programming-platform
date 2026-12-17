@@ -4,6 +4,8 @@
  * التشغيل: npx tsx scripts/check-ai-grading.ts
  */
 
+import { readFileSync } from "node:fs";
+
 import { pauseBeforeNextGrade } from "../src/lib/ai/batch";
 import {
   buildChatBody,
@@ -12,8 +14,10 @@ import {
   GEMINI_GRADING_FALLBACK_MODEL,
   GEMINI_GRADING_MODEL,
   GEMINI_OPENAI_BASE_URL,
+  GRADING_CALL_TIMEOUT_MS,
   GRADING_MAX_TOKENS,
   gradingFailureMessage,
+  nextGradingTimeoutMs,
   postChatCompletion,
   rateLimitWaitMs,
   recoverChatAttempt,
@@ -208,6 +212,20 @@ check("الجسم يطلب جيسون", JSON.stringify(body.response_format) ===
 check("الجسم فيه low", body.reasoning_effort === "low");
 check("حد الإخراج يكفي التفكير والدرجة", body.max_tokens === GRADING_MAX_TOKENS && GRADING_MAX_TOKENS >= 4096);
 check("المفتاح مش في الجسم", !JSON.stringify(body).includes("secret-key"));
+check(
+  "مهلة النداء ٥٠ ثانية جوه حد الدالة",
+  GRADING_CALL_TIMEOUT_MS === 50_000 && GRADING_CALL_TIMEOUT_MS < 60_000,
+);
+check("المحاولة التانية تاخد الباقي", nextGradingTimeoutMs(50_000, 40_000) === 10_000);
+check("باقي أقل من ثانية ما يفتحش نداء", nextGradingTimeoutMs(50_000, 49_500) === null);
+
+for (const file of [
+  "src/app/admin/(teacher)/grading/page.tsx",
+  "src/app/admin/(teacher)/grading/[attemptId]/page.tsx",
+  "src/app/(student)/exams/[examId]/page.tsx",
+]) {
+  check(`مهلة الدالة ٦٠ في ${file}`, readFileSync(file, "utf8").includes("export const maxDuration = 60;"));
+}
 
 const openai = buildChatBody(
   {
@@ -293,6 +311,11 @@ function textResponse(status: number, text: string, headers?: Record<string, str
 
 async function checkNetwork() {
 const secret = "secret-key";
+const warnings: string[] = [];
+const originalWarn = console.warn;
+console.warn = (...args: unknown[]) => {
+  warnings.push(args.map((part) => String(part)).join(" "));
+};
 const switched: Record<string, unknown>[] = [];
 const switchedResult = await postChatCompletion(
   {
@@ -315,6 +338,7 @@ const switchedResult = await postChatCompletion(
 check("النداء التاني على الفلاش", switchedResult.ok && switchedResult.model === GEMINI_GRADING_FALLBACK_MODEL);
 check("جسم البديل low", switched[1]?.reasoning_effort === "low");
 check("سر المفتاح مش في نتيجة النداء", !JSON.stringify(switchedResult).includes(secret));
+check("النجاح ما يتسجلش كفشل", warnings.length === 0);
 
 let slept = 0;
 let attempts = 0;
@@ -340,6 +364,7 @@ const limitedResult = await postChatCompletion(
 );
 check("٤٢٩ يتعمله محاولة تانية", limitedResult.ok && attempts === 2 && slept === 1_000);
 check("نص الخطأ مش راجع للواجهة", !JSON.stringify(limitedResult).includes(secret));
+check("حد الطلبات اللي نجح ما يتسجلش فشل", warnings.length === 0);
 
 const refused = await postChatCompletion(
   {
@@ -377,6 +402,26 @@ const timedOut = await postChatCompletion(
   },
 );
 check("انتهاء المهلة سبب واضح", !timedOut.ok && timedOut.reason === "timeout");
+
+const timeoutLog = warnings.find((line) => line.includes("reason=timeout"));
+const authLog = warnings.find((line) => line.includes("reason=auth"));
+check(
+  "مهلة الفشل تتسجل بالموديل والوقت",
+  Boolean(
+    timeoutLog?.includes("model=gemini-3.8-flash") &&
+      timeoutLog.includes("status=none") &&
+      timeoutLog.includes("elapsed_ms="),
+  ),
+);
+check(
+  "رفض المفتاح يتسجل بالحالة",
+  Boolean(authLog?.includes("model=gemini-3.8-flash") && authLog.includes("status=401")),
+);
+check(
+  "سجل الفشل من غير المفتاح ولا نص الخادم",
+  warnings.every((line) => !line.includes(secret) && !line.includes("invalid api key") && !line.includes("Bearer")),
+);
+console.warn = originalWarn;
 }
 
 checkNetwork().then(() => {

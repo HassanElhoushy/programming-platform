@@ -32,10 +32,37 @@ export const GEMINI_GRADING_FALLBACK_MODEL = "gemini-3.8-flash";
 export const GRADING_MAX_TOKENS = 4096;
 
 /**
- * مهلة نداء واحد. الدفعة بتتنفّذ تسليمًا تسليمًا من المتصفح،
- * فالمهلة دي مش بتجمع كل المنتظرين في دالة واحدة.
+ * مهلة نداء التصحيح كله، مش كل محاولة جواه.
+ * فلاش ٣٫٨ على تفكير low بياخد أكتر من ٢٠ ثانية عشان يخلّص
+ * التفكير وJSON لثلاث أو أربع مقالات، والـ Abort كان بيقفل
+ * الطلب قبل الرد. ٥٠ ثانية تسيب حوالي ١٠ ثواني لاستعلامات
+ * القاعدة والحفظ جوه maxDuration = ٦٠. الدفعة لسه تسليم
+ * بتسليم من المتصفح، فالمهلة دي مش بتجمع المنتظرين.
  */
-export const GRADING_CALL_TIMEOUT_MS = 20_000;
+export const GRADING_CALL_TIMEOUT_MS = 50_000;
+
+/**
+ * أقل من ثانية ما تكفي نداء جديد. المحاولة التانية (رد ناقص)
+ * تاخد الباقي من نفس المهلة، مش ٥٠ ثانية جديدة تتجاوز حد الدالة.
+ */
+export function nextGradingTimeoutMs(deadline: number, now = Date.now()): number | null {
+  const remaining = deadline - now;
+  if (remaining < 1_000) return null;
+  return remaining;
+}
+
+/** لوج فشل من غير مفتاح ومن غير جسم الطلب أو الرد. يظهر في Runtime Logs. */
+export function logGradingFailure(info: {
+  model: string;
+  status: number | null;
+  reason: ChatFailureReason;
+  elapsedMs: number;
+}): void {
+  const model = info.model.replace(/[\r\n]/g, "").slice(0, 80);
+  const status = info.status == null ? "none" : String(info.status);
+  const elapsed = Math.max(0, Math.round(info.elapsedMs));
+  console.warn(`[ai-grade] model=${model} status=${status} reason=${info.reason} elapsed_ms=${elapsed}`);
+}
 
 const REASONING_LEVELS = new Set(["none", "minimal", "low", "medium", "high", "xhigh"]);
 
@@ -294,6 +321,12 @@ function choiceText(message: unknown): string {
   return reasoning.includes("{") ? reasoning : "";
 }
 
+/**
+ * فلاش ٣٫٨ أضحل تفكير يقبله هو low: minimal و none بيرجعوا 400،
+ * وحذف reasoning_effort يرجّع الافتراضي medium فيكون أبطأ.
+ * max_tokens سقف مش هدف — التفكير بيتخصم منه، و١٢٠٠ كانت بتقطع الجيسون.
+ * response_format بيفرض درجة تتقرأ. الحرارة متجاهَلة على ٣٫٨ ومفيدة عند مزود تاني.
+ */
 function requestBody(attempt: ChatAttempt, messages: ChatMessage[]): Record<string, unknown> {
   const body: Record<string, unknown> = {
     model: attempt.model,
@@ -335,10 +368,20 @@ export async function postChatCompletion(
   let rateLimitRetried = false;
   let transientRetried = false;
   let lastStatus: number | null = null;
+  const startedAt = Date.now();
+  const fail = (reason: ChatFailureReason, status: number | null): ChatFailure => {
+    logGradingFailure({
+      model: attempt.model,
+      status,
+      reason,
+      elapsedMs: Date.now() - startedAt,
+    });
+    return { ok: false, reason, status };
+  };
 
   for (let round = 0; round < 5; round += 1) {
-    const remaining = deadline - Date.now();
-    if (remaining < 1_000) return { ok: false, reason: "timeout", status: lastStatus };
+    const remaining = nextGradingTimeoutMs(deadline);
+    if (remaining === null) return fail("timeout", lastStatus);
 
     let response: Response;
     try {
@@ -354,9 +397,9 @@ export async function postChatCompletion(
     } catch (error) {
       const name = error instanceof Error ? error.name : "";
       if (name === "TimeoutError" || name === "AbortError") {
-        return { ok: false, reason: "timeout", status: lastStatus };
+        return fail("timeout", lastStatus);
       }
-      return { ok: false, reason: "http", status: null };
+      return fail("http", null);
     }
 
     lastStatus = response.status;
@@ -365,7 +408,7 @@ export async function postChatCompletion(
         choices?: { message?: unknown }[];
       } | null;
       const content = choiceText(json?.choices?.[0]?.message);
-      if (!content.trim()) return { ok: false, reason: "empty", status: response.status };
+      if (!content.trim()) return fail("empty", response.status);
       return { ok: true, content, model: attempt.model };
     }
 
@@ -391,12 +434,8 @@ export async function postChatCompletion(
       continue;
     }
 
-    return { ok: false, reason: classifyStatus(response.status), status: response.status };
+    return fail(classifyStatus(response.status), response.status);
   }
 
-  return {
-    ok: false,
-    reason: lastStatus ? classifyStatus(lastStatus) : "http",
-    status: lastStatus,
-  };
+  return fail(lastStatus ? classifyStatus(lastStatus) : "http", lastStatus);
 }
