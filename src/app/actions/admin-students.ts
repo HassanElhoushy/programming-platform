@@ -313,7 +313,7 @@ export async function gradeAttemptAction(
   attemptId: string,
   grades: { question_id: string; awarded_points: number; feedback: string }[],
 ): Promise<ActionResult> {
-  await requireAdmin();
+  await requireStaff();
   const supabase = await createClient();
 
   const { error } = await supabase.rpc("grade_attempt", {

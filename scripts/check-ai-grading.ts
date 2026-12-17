@@ -263,8 +263,8 @@ check("المحاولة التانية تاخد الباقي", nextGradingTimeou
 check("باقي أقل من ثانية ما يفتحش نداء", nextGradingTimeoutMs(50_000, 49_500) === null);
 
 for (const file of [
-  "src/app/admin/(teacher)/grading/page.tsx",
-  "src/app/admin/(teacher)/grading/[attemptId]/page.tsx",
+  "src/app/admin/grading/page.tsx",
+  "src/app/admin/grading/[attemptId]/page.tsx",
   "src/app/(student)/exams/[examId]/page.tsx",
 ]) {
   check(`مهلة الدالة ٦٠ في ${file}`, readFileSync(file, "utf8").includes("export const maxDuration = 60;"));

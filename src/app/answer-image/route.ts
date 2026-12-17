@@ -10,18 +10,15 @@ const TEXT = { "content-type": "text/plain; charset=utf-8" };
  * عرض صورة إجابة مقالية.
  *
  * الإذن يُستمد من صف المحاولة نفسه: نقرأه بجلسة المستخدم، فترد RLS بصفّ
- * إن كانت المحاولة له أو كان هو المدرّس، وبلا شيء فيما عدا ذلك. ومسار الصورة
- * مشتق حسابياً من صاحب المحاولة ورقمها ورقم السؤال، فلا يستطيع أحد أن يطلب
- * صورة زميله بتغيير باراميتر في الرابط.
+ * إن كانت المحاولة له أو كان مدرّساً أو مساعداً، وبلا شيء فيما عدا ذلك.
+ * مسار الصورة مشتق من صاحب المحاولة ورقمها ورقم السؤال، فلا يستطيع أحد أن
+ * يطلب صورة زميله بتغيير باراميتر في الرابط. التخزين نفسه بلا سياسات،
+ * والرابط الموقّع يصدر هنا بعد التحقق.
  */
 export async function GET(request: NextRequest) {
   const session = await getSessionUser();
   if (!session) {
     return NextResponse.redirect(new URL("/login", request.url));
-  }
-
-  if (session.profile.role === "assistant") {
-    return new NextResponse("غير متاح.", { status: 404, headers: TEXT });
   }
 
   const attemptId = request.nextUrl.searchParams.get("attempt");

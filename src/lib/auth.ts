@@ -88,8 +88,8 @@ export async function requireStudent(): Promise<SessionUser> {
 }
 
 /**
- * مدرّس أو مساعد شغّال. المساعد يصل لصفحات الطلبة بس،
- * وباقي لوحة المدرّس ترفضه في requireAdmin.
+ * مدرّس أو مساعد شغّال. المساعد يصل للطلبة وللتصحيح.
+ * باقي لوحة المدرّس ترفضه في requireAdmin.
  */
 export async function requireStaff(): Promise<SessionUser> {
   const session = await getSessionUser();
