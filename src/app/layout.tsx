@@ -1,5 +1,7 @@
-import type { Metadata, Viewport } from "next";
+import type { Viewport } from "next";
 import { IBM_Plex_Sans_Arabic } from "next/font/google";
+
+import { rootMetadata } from "@/lib/brand";
 
 import "./globals.css";
 
@@ -10,10 +12,7 @@ const arabic = IBM_Plex_Sans_Arabic({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: "منصة البرمجة",
-  description: "منصة البرمجة والذكاء الاصطناعي — الصف الثاني الثانوي، البكالوريا المصرية",
-};
+export const metadata = rootMetadata;
 
 export const viewport: Viewport = {
   themeColor: "#FBFAF7",

@@ -5,6 +5,7 @@ import { ExamCard, FileRow } from "@/components/shared";
 import { SubscribePanel } from "@/components/subscribe-panel";
 import { Badge, EmptyState, SectionTitle } from "@/components/ui/primitives";
 import { requireStudent } from "@/lib/auth";
+import { studentPageMetadata } from "@/lib/brand";
 import { formatScore, type UiLocale } from "@/lib/format";
 import { readSchoolYear, schoolYearIsOpen } from "@/lib/school-year";
 import { createClient } from "@/lib/supabase/server";
@@ -12,7 +13,7 @@ import { createClient } from "@/lib/supabase/server";
 export async function generateMetadata() {
   const session = await requireStudent();
   return {
-    title: session.profile.track === "en" ? "Home · Programming" : "الرئيسية · منصة البرمجة",
+    ...studentPageMetadata("الرئيسية", "Home", session.profile.track === "en"),
   };
 }
 export const dynamic = "force-dynamic";

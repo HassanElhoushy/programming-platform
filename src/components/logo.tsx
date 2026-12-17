@@ -1,3 +1,4 @@
+import { brand } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
 /**
@@ -28,7 +29,7 @@ export function Logo({
 
 export function LogoWordmark({
   className,
-  label = "منصة البرمجة",
+  label = brand.ar.short,
   tone = "ink",
 }: {
   className?: string;

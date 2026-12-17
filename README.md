@@ -1,4 +1,4 @@
-# منصة البرمجة
+# منصة الحوشي
 
 منصة تعليمية لمادة **البرمجة والذكاء الاصطناعي** — الصف الثاني الثانوي، نظام البكالوريا المصرية.
 
@@ -130,13 +130,13 @@ npm run dev
 2. **Confirm email يفضل مقفول.** فتحه بيوقّف التسجيل.
 3. **قالب الرسالة** من **Authentication → Emails → Reset password** (ممكن تلاقيه تحت Notifications → Email). الموضوع:
 
-   `تغيير كلمة السر — منصة البرمجة`
+   `تغيير كلمة السر — منصة الحوشي`
 
    ونص الرسالة:
 
    ```html
    <h2>تغيير كلمة السر</h2>
-   <p>وصلنا طلب لتغيير كلمة السر لحسابك على منصة البرمجة.</p>
+   <p>وصلنا طلب لتغيير كلمة السر لحسابك على منصة الحوشي.</p>
    <p><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery">اختار كلمة سر جديدة</a></p>
    <p>لو مش إنت اللي طلبت، تجاهل الرسالة. كلمة السر مش هتتغير لوحدها.</p>
    ```
@@ -152,7 +152,7 @@ npm run dev
    - **API Keys → Create API Key** وانسخ المفتاح (`re_...`). بيظهر مرة واحدة.
    - في Supabase: **Authentication → Emails → SMTP Settings** وفعّل Custom SMTP:
      - Sender email: عنوان على الدومين المتحقَّق، مثل `noreply@mail.example.com`
-     - Sender name: `منصة البرمجة`
+     - Sender name: `منصة الحوشي`
      - Host: `smtp.resend.com`
      - Port: `465`
      - Username: `resend`

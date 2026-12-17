@@ -5,6 +5,7 @@ import { BankRunner, type BankQuestion } from "./bank-runner";
 import { SubscribePanel } from "@/components/subscribe-panel";
 import { QueryError } from "@/components/ui/primitives";
 import { requireStudent } from "@/lib/auth";
+import { studentPageMetadata } from "@/lib/brand";
 import { fetchAllPages } from "@/lib/postgrest-pages";
 import { createClient } from "@/lib/supabase/server";
 import type { UiLocale } from "@/lib/format";
@@ -13,7 +14,11 @@ import { tierRank } from "@/lib/types";
 export async function generateMetadata() {
   const session = await requireStudent();
   return {
-    title: session.profile.track === "en" ? "Practice · Question bank" : "تدريب · بنك الأسئلة",
+    ...studentPageMetadata(
+      "تدريب · بنك الأسئلة",
+      "Practice · Question bank",
+      session.profile.track === "en",
+    ),
   };
 }
 export const dynamic = "force-dynamic";

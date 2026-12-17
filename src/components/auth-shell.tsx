@@ -2,8 +2,9 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 
 import { Logo } from "@/components/logo";
+import { brand } from "@/lib/brand";
 
-const BRAND = "منصة البرمجة";
+const BRAND = brand.ar.short;
 
 export function AuthShell({
   title,

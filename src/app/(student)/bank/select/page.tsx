@@ -6,6 +6,7 @@ import { visiblePickerChapters } from "./review-solved";
 import { SubscribePanel } from "@/components/subscribe-panel";
 import { PageHeader, QueryError } from "@/components/ui/primitives";
 import { requireStudent } from "@/lib/auth";
+import { studentPageMetadata } from "@/lib/brand";
 import {
   bankChapterHint,
   bankChapterName,
@@ -25,15 +26,12 @@ export async function generateMetadata({
   const params = await searchParams;
   const session = await requireStudent();
   const en = session.profile.track === "en";
-  return {
-    title: en
-      ? params.mode === "review"
-        ? "Review what you solved · Question bank"
-        : "Choose your lessons · Question bank"
-      : params.mode === "review"
-        ? "راجع اللي اتحل · بنك الأسئلة"
-        : "اختار دروسك · بنك الأسئلة",
-  };
+  const review = params.mode === "review";
+  return studentPageMetadata(
+    review ? "راجع اللي اتحل · بنك الأسئلة" : "اختار دروسك · بنك الأسئلة",
+    review ? "Review what you solved · Question bank" : "Choose your lessons · Question bank",
+    en,
+  );
 }
 
 interface BankRow {
