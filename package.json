@@ -9,6 +9,7 @@
     "lint": "eslint src --max-warnings=0",
     "typecheck": "tsc --noEmit",
     "check:sql": "node supabase/check-sql.mjs",
+    "test": "tsx --test scripts/check-school-year.ts scripts/check-postgrest-pages.ts scripts/check-landing-stats.ts",
     "check:year": "tsx --test scripts/check-school-year.ts",
     "check:ai": "tsx scripts/check-ai-grading.ts",
     "check:study": "tsx scripts/check-study-assistant.ts",

@@ -5,6 +5,7 @@ import { BankRunner, type BankQuestion } from "./bank-runner";
 import { SubscribePanel } from "@/components/subscribe-panel";
 import { QueryError } from "@/components/ui/primitives";
 import { requireStudent } from "@/lib/auth";
+import { fetchAllPages } from "@/lib/postgrest-pages";
 import { createClient } from "@/lib/supabase/server";
 import type { UiLocale } from "@/lib/format";
 import { tierRank } from "@/lib/types";
@@ -100,18 +101,41 @@ export default async function BankPracticePage({
    * الاختيارات لا تُجلب مع الأسئلة. صلاحية كل صف اختيار تستدعي دالة على
    * الامتحان، وجلب كل اختيارات المسار (آلاف الصفوف) كان يعلّق الصفحة ثم
    * يسقط الطلب، فتظهر «مفيش أسئلة» وبنك الدرس فيه أسئلة. نجلب أسئلة
-   * النطاق أولاً، ثم اختيارات الجلسة وحدها بعد قصّها.
+   * النطاق أولاً على صفحات مرتبة بمعرّف السؤال، عشان القصّ عند ألف صف
+   * ما يشيّلش دروساً من الجلسة، ثم اختيارات الجلسة وحدها بعد قصّها.
+   * ترتيب الجلسة نفسه بيحصل بعد كده في الذاكرة من position والحالة.
    */
   const [questionsRes, progressRes] = await Promise.all([
-    supabase
-      .from("questions")
-      .select("id, exam_id, type, body, points, blank_count, tier, position")
-      .in("exam_id", bankIds)
-      .neq("type", "essay")
-      .order("position"),
-    supabase
-      .from("bank_progress")
-      .select("question_id, state, forgot, updated_at"),
+    fetchAllPages<{
+      id: string;
+      exam_id: string;
+      type: string;
+      body: string;
+      points: number;
+      blank_count: number;
+      tier: string | null;
+      position: number;
+    }>((from, to) =>
+      supabase
+        .from("questions")
+        .select("id, exam_id, type, body, points, blank_count, tier, position")
+        .in("exam_id", bankIds)
+        .neq("type", "essay")
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
+    fetchAllPages<{
+      question_id: string;
+      state: string;
+      forgot: boolean | null;
+      updated_at: string;
+    }>((from, to) =>
+      supabase
+        .from("bank_progress")
+        .select("question_id, state, forgot, updated_at")
+        .order("question_id", { ascending: true })
+        .range(from, to),
+    ),
   ]);
 
   if (questionsRes.error) return <QueryError message={questionsRes.error.message} locale={locale} />;

@@ -10,6 +10,9 @@ export const metadata = {
     "منصة مذاكرة وحل لمادة البرمجة والذكاء الاصطناعي، الصف الثاني الثانوي. مسار عربي ومسار لغات، والدرس الأول مجاني.",
 };
 
+/** أرقام الشريط بتتقرأ من القاعدة في كل زيارة، مش وقت البناء. */
+export const dynamic = "force-dynamic";
+
 /** نقطة الدخول: الزائر يرى التعريف، ومن له جلسة يذهب إلى مكانه من غير تسجيل خروج. */
 export default async function RootPage() {
   const session = await getSessionUser();

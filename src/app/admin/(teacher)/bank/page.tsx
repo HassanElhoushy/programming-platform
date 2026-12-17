@@ -13,6 +13,7 @@ import {
   QUESTION_TYPE_LABELS,
   lessonPath,
 } from "@/lib/format";
+import { embeddedCount } from "@/lib/postgrest-pages";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "بنك الأسئلة · لوحة المدرّس" };
@@ -67,15 +68,23 @@ interface BankRow {
     kind: string;
     chapters: { position: number; kind: string } | null;
   } | null;
+  questions: { count: number }[] | null;
 }
 
 export default async function AdminBankPage() {
   const supabase = await createClient();
 
+  /*
+   * questions(count) عدّ في القاعدة مش صفوف راجعة. جلب exam_id ثم العدّ
+   * في الصفحة كان بيقص عند ١٠٠٠ صف من غير error، وبعد ما بنوك المسارين
+   * عدّوا الألف ظهر «٠ سؤال» لدروس كاملة والبنك جواها مليان.
+   */
   const [banksRes, insightsRes] = await Promise.all([
     supabase
       .from("exams")
-      .select("id, title, is_open, lessons(position, kind, chapters(position, kind))")
+      .select(
+        "id, title, is_open, lessons(position, kind, chapters(position, kind)), questions(count)",
+      )
       .eq("kind", "bank")
       .is("archived_at", null)
       .order("created_at"),
@@ -87,24 +96,6 @@ export default async function AdminBankPage() {
 
   const banks = (banksRes.data ?? []) as unknown as BankRow[];
   const insights = insightsRes.data as Insights;
-
-  /*
-   * لا تجلب جدول questions كله: واجهة PostgREST تقصّ عند ١٠٠٠ صف بلا
-   * error. كان العدّ يظهر ٢٢ و١ و٣ و٠ بينما البنوك مليانة — الصفحة
-   * الداخلية تفلتر بـ exam_id فترى الكل. نفس قيد صفحة بنك الطالب.
-   */
-  const bankIds = banks.map((b) => b.id);
-  const questionsRes =
-    bankIds.length === 0
-      ? { data: [] as { exam_id: string }[], error: null }
-      : await supabase.from("questions").select("exam_id").in("exam_id", bankIds);
-
-  if (questionsRes.error) return <QueryError message={questionsRes.error.message} />;
-
-  const countByBank = new Map<string, number>();
-  for (const q of questionsRes.data ?? []) {
-    countByBank.set(q.exam_id, (countByBank.get(q.exam_id) ?? 0) + 1);
-  }
 
   return (
     <>
@@ -156,7 +147,7 @@ export default async function AdminBankPage() {
                         {bank.is_open ? "مفتوح" : "مغلق"}
                       </Badge>
                       <span className="tnum text-xs text-ink-3">
-                        {countByBank.get(bank.id) ?? 0} سؤال
+                        {embeddedCount(bank.questions)} سؤال
                       </span>
                     </div>
                   </div>

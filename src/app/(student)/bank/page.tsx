@@ -5,6 +5,7 @@ import { SubscribePanel } from "@/components/subscribe-panel";
 import { EmptyState, PageHeader, QueryError } from "@/components/ui/primitives";
 import { bankChapterHint, bankChapterName, bankLessonTitle, lessonName, reviewScope, type UiLocale } from "@/lib/format";
 import { requireStudent } from "@/lib/auth";
+import { fetchAllPages } from "@/lib/postgrest-pages";
 import { createClient } from "@/lib/supabase/server";
 
 export async function generateMetadata() {
@@ -134,6 +135,10 @@ export default async function BankPage() {
   }
   const supabase = await createClient();
 
+  /*
+   * تقدّم الطالب وقائمة الأسئلة ممكن يعدّوا الألف. القصّ صامت، فنجيب
+   * الصفحات مرتبة بمعرّف فريد لحد آخر صف. شوف postgrest-pages.ts.
+   */
   const [banksRes, progressRes] = await Promise.all([
     supabase
       .from("exams")
@@ -143,7 +148,13 @@ export default async function BankPage() {
       .eq("kind", "bank")
       .eq("is_open", true)
       .is("archived_at", null),
-    supabase.from("bank_progress").select("question_id, state, forgot"),
+    fetchAllPages<{ question_id: string; state: string; forgot: boolean | null }>((from, to) =>
+      supabase
+        .from("bank_progress")
+        .select("question_id, state, forgot")
+        .order("question_id", { ascending: true })
+        .range(from, to),
+    ),
   ]);
 
   if (banksRes.error) return <QueryError message={banksRes.error.message} locale={locale} />;
@@ -173,10 +184,14 @@ export default async function BankPage() {
 
   /* عدد أسئلة كل بنك، وحالة الطالب في كل سؤال */
   const bankIds = banks.map((b) => b.id);
-  const questionsRes = await supabase
-    .from("questions")
-    .select("id, exam_id")
-    .in("exam_id", bankIds);
+  const questionsRes = await fetchAllPages<{ id: string; exam_id: string }>((from, to) =>
+    supabase
+      .from("questions")
+      .select("id, exam_id")
+      .in("exam_id", bankIds)
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
 
   if (questionsRes.error) return <QueryError message={questionsRes.error.message} locale={locale} />;
 
