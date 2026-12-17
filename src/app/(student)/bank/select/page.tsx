@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
 import { LessonPicker, type PickerChapter } from "./lesson-picker";
+import { visiblePickerChapters } from "./review-solved";
 import { SubscribePanel } from "@/components/subscribe-panel";
 import { PageHeader, QueryError } from "@/components/ui/primitives";
 import { requireStudent } from "@/lib/auth";
@@ -54,10 +55,14 @@ interface BankRow {
 /**
  * اختيار نطاق التدريب.
  *
- * الصفحة ترسم الشجرة الموجودة في قاعدة البيانات كما هي: كل درس صفٌّ له
- * تشيك بوكس، وتشييك الفصل يشيّك دروسه. ولذلك لا حالة خاصة لمراجعة ختام
- * الفصل — هي درس نوعه review فتظهر صفاً مثل غيرها — ولا لمراجعة الترم:
- * هي درس في حاوية مراجعات، فتظهر مجموعةً أختاً للفصول لا داخلها.
+ * الصفحة ترسم الشجرة الموجودة في قاعدة البيانات: كل درس صفٌّ له تشيك
+ * بوكس، وتشييك الفصل يشيّك دروسه. ولذلك لا حالة خاصة لمراجعة ختام الفصل
+ * — هي درس نوعه review فتظهر صفاً مثل غيرها — ولا لمراجعة الترم: هي درس
+ * في حاوية مراجعات، فتظهر مجموعةً أختاً للفصول لا داخلها.
+ *
+ * الاستثناء وضع «راجع اللي اتحل»: الدرس الذي لم يُحل فيه سؤال يتشال،
+ * والفصل الذي لا يبقى فيه درس يتشال معه. تشييك الفصل بعد كده يشيّك
+ * الدروس المتحلّة بس. «اختار دروسك» يفضل على الشجرة كاملة.
  *
  * والأمر الثاني هو الذي يجعل هذه الصفحة ضرورية: من شيّك الفصول الأربعة
  * الأولى لا تصله أسئلة ختام الترم أبداً، لأنها ليست ابنة أي فصل منها.
@@ -226,6 +231,8 @@ export default async function BankSelectPage({
       lessons: [...chapter.lessons].sort((a, b) => a.position - b.position),
     }));
 
+  const visible = visiblePickerChapters(chapters, review);
+
   return (
     <>
       <BackLink locale={locale} />
@@ -241,7 +248,15 @@ export default async function BankSelectPage({
               : "حدّد اللي لسه ما اتحلّش — درس، فصل، أو خلطة من عندك"
         }
       />
-      <LessonPicker chapters={chapters} review={review} locale={locale} />
+      {review && visible.length === 0 ? (
+        <p className="card px-4 py-8 text-center text-sm leading-relaxed text-ink-3">
+          {en
+            ? "You have not solved any bank questions yet. Solve the questions first, then come back here to review what you still remember."
+            : "لسه ما حلّيتش أي سؤال في البنك. حلّ الأسئلة الأول، وبعدين ارجع هنا تراجع اللي لسه فاكره."}
+        </p>
+      ) : (
+        <LessonPicker chapters={visible} review={review} locale={locale} />
+      )}
     </>
   );
 }
