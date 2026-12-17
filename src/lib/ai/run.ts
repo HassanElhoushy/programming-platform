@@ -14,27 +14,22 @@ import {
   type ChatMessage,
 } from "@/lib/ai/chat";
 import {
-  buildGradingMessages,
-  canApplyAiGrade,
-  clampScore,
-  emptyFeedback,
   essayText,
   gradesCover,
   parseGradeResponse,
-  rankExamples,
   scrubSecret,
   type GradeTrack,
   type GradedExample,
   type ProposedGrade,
-  type QuestionToGrade,
 } from "@/lib/ai/essay-grade";
+import {
+  gradeAttemptEssays,
+  partitionEssays,
+  type ModelGradeFailure,
+  type ModelGradeSuccess,
+} from "@/lib/ai/grade-batch";
 
 type Admin = ReturnType<typeof createAdminClient>;
-
-const MODEL_TIMEOUT_MS = GRADING_CALL_TIMEOUT_MS;
-
-/** أمثلة المعايرة في الطلب الواحد. نفس السؤال أولًا، والزيادة بتطوّل التفكير. */
-const PROMPT_EXAMPLE_CAP = 4;
 
 export interface AiSuggestionView {
   question_id: string;
@@ -50,6 +45,12 @@ export interface PrepareOk {
   skipped: { question_id: string; reason: "image" | "graded" }[];
 }
 
+export interface PrepareError {
+  error: string;
+  reason?: ChatFailureReason;
+  saved?: AiSuggestionView[];
+}
+
 const MIGRATION =
   "تحديث قاعدة البيانات لسه ما اتطبّقش. شغّل ملف SQL رقم ٣٦ بعد الملفات ٣٢ إلى ٣٥، والتصحيح اليدوي شغال لحد ما تعمله.";
 
@@ -60,19 +61,27 @@ function failure(reason: ChatFailureReason, status: number | null = null): {
   return { error: gradingFailureMessage({ reason, status }), reason };
 }
 
+/**
+ * سؤال واحد في النداء. حد الإخراج هو GRADING_MAX_TOKENS لأن
+ * التفكير بيتخصم منه، والمهلة مشتركة مع باقي أسئلة المحاولة.
+ */
 async function markEssays(
   config: ChatConfig,
   messages: ChatMessage[],
   questions: { questionId: string; maxPoints: number }[],
-): Promise<{ ok: true; content: string; model: string } | { error: string; reason: ChatFailureReason }> {
+  deadline: number,
+): Promise<ModelGradeSuccess | ModelGradeFailure> {
   const ids = questions.map((question) => question.questionId);
   let modelUsed = config.model;
   const startedAt = Date.now();
-  const deadline = startedAt + MODEL_TIMEOUT_MS;
+  let deadlineExhausted = false;
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const timeoutMs = nextGradingTimeoutMs(deadline);
-    if (timeoutMs === null) break;
+    if (timeoutMs === null) {
+      deadlineExhausted = true;
+      break;
+    }
     const chat = await postChatCompletion(config, messages, {
       timeoutMs,
       fallbackModel: GEMINI_GRADING_FALLBACK_MODEL,
@@ -80,9 +89,25 @@ async function markEssays(
     if (!chat.ok) return failure(chat.reason, chat.status);
     modelUsed = chat.model;
     const parsed = parseGradeResponse(chat.content, questions);
-    if (parsed.ok && gradesCover(parsed.grades, ids)) {
-      return { ok: true, content: chat.content, model: modelUsed };
+    const grade = parsed.ok ? parsed.grades.find((item) => item.questionId === ids[0]) : undefined;
+    if (parsed.ok && grade && gradesCover(parsed.grades, ids)) {
+      return {
+        ok: true,
+        awardedPoints: grade.awardedPoints,
+        feedback: scrubSecret(grade.feedback, config.apiKey).slice(0, 800),
+        model: modelUsed,
+      };
     }
+  }
+
+  if (deadlineExhausted) {
+    logGradingFailure({
+      model: modelUsed,
+      status: null,
+      reason: "timeout",
+      elapsedMs: Date.now() - startedAt,
+    });
+    return failure("timeout");
   }
 
   logGradingFailure({
@@ -308,14 +333,64 @@ async function loadEssays(admin: Admin, attemptId: string, examId: string): Prom
   });
 }
 
+function toViews(grades: ProposedGrade[]): AiSuggestionView[] {
+  return grades.map((grade) => ({
+    question_id: grade.questionId,
+    awarded_points: grade.awardedPoints,
+    feedback: grade.feedback,
+  }));
+}
+
+async function saveSuggestions(
+  admin: Admin,
+  attemptId: string,
+  grades: ProposedGrade[],
+  model: string,
+): Promise<string | null> {
+  if (grades.length === 0) return null;
+  const { error } = await admin.from("ai_grade_suggestions").upsert(
+    grades.map((grade) => ({
+      attempt_id: attemptId,
+      question_id: grade.questionId,
+      awarded_points: grade.awardedPoints,
+      feedback: grade.feedback,
+      model,
+    })),
+    { onConflict: "attempt_id,question_id" },
+  );
+  if (!error) return null;
+  return missingSchema(error) ? MIGRATION : "تعذّر حفظ الاقتراح. إجابة الطالب محفوظة.";
+}
+
+async function publishSuggestions(
+  admin: Admin,
+  attemptId: string,
+  grades: ProposedGrade[],
+): Promise<string | null> {
+  const { error } = await admin.rpc("apply_ai_grades", {
+    p_attempt_id: attemptId,
+    p_grades: grades.map((grade) => ({
+      question_id: grade.questionId,
+      awarded_points: grade.awardedPoints,
+      feedback: grade.feedback,
+    })),
+  });
+  if (!error) return null;
+  return missingSchema(error)
+    ? MIGRATION
+    : "الاقتراح اتحفظ، بس الدرجة ما اتبعتتش للطالب. جرّب تاني أو اكتبها بنفسك.";
+}
+
 /**
  * يجهّز اقتراحًا لمحاولة مسلَّمة. في الوضع auto ينشر الدرجات التي
  * لم تُكتب بعد، ولا يمس درجة لها graded_at.
+ * أسئلة النموذج بتتصحح سؤال سؤال. اللي يخلّص يتحفظ حتى لو سؤال
+ * تاني فشل، والنشر للطالب يستنى ما يكملوش كلهم.
  */
 export async function prepareAttempt(
   attemptId: string,
   opts: { force: boolean; publish: boolean | "from-setting" },
-): Promise<PrepareOk | { error: string; reason?: ChatFailureReason }> {
+): Promise<PrepareOk | PrepareError> {
   const config = readAiConfig();
   if (!config) return { error: "الذكاء الاصطناعي مش متظبط على السيرفر." };
 
@@ -338,146 +413,50 @@ export async function prepareAttempt(
   const essays = await loadEssays(admin, attemptId, attempt.exam_id as string);
   if (!essays) return { error: MIGRATION };
   const track = await loadTrack(admin, attempt.exam_id as string);
+  const parts = partitionEssays(essays, opts.force, track);
+  const pool =
+    parts.needsModel.length > 0
+      ? await loadExamples(
+          admin,
+          track,
+          attempt.exam_id as string,
+          attemptId,
+          parts.needsModel.map((question) => question.questionId),
+        )
+      : [];
+  const deadline = Date.now() + GRADING_CALL_TIMEOUT_MS;
 
-  const skipped: PrepareOk["skipped"] = [];
-  const ready: ProposedGrade[] = [];
-  const needsModel: EssayRow[] = [];
-  let gradedBy = config.model;
+  const settled = await gradeAttemptEssays({
+    examId: attempt.exam_id as string,
+    track,
+    needsModel: parts.needsModel,
+    pool,
+    ready: parts.ready,
+    defaultModel: config.model,
+    publishRequested: publish,
+    deadline,
+    gradeOne: (call, sharedDeadline) =>
+      markEssays(
+        config,
+        call.messages,
+        [{ questionId: call.question.questionId, maxPoints: call.question.maxPoints }],
+        sharedDeadline,
+      ),
+    saveOne: (grade) => saveSuggestions(admin, attemptId, [grade], grade.model),
+    saveMany: (grades, model) => saveSuggestions(admin, attemptId, grades, model),
+    publish: (grades) => publishSuggestions(admin, attemptId, grades),
+  });
 
-  for (const essay of essays) {
-    if (!canApplyAiGrade(essay.gradedAt)) {
-      skipped.push({ question_id: essay.questionId, reason: "graded" });
-      continue;
-    }
-    if (!essay.answerText && essay.hasImage) {
-      skipped.push({ question_id: essay.questionId, reason: "image" });
-      continue;
-    }
-    if (!essay.answerText) {
-      ready.push({
-        questionId: essay.questionId,
-        awardedPoints: 0,
-        feedback: emptyFeedback(track),
-      });
-      continue;
-    }
-    if (essay.suggestion && !opts.force) {
-      ready.push({
-        questionId: essay.questionId,
-        awardedPoints: clampScore(essay.suggestion.awardedPoints, essay.maxPoints),
-        feedback: essay.suggestion.feedback,
-      });
-      continue;
-    }
-    needsModel.push(essay);
-  }
-
-  if (needsModel.length > 0) {
-    const pool = await loadExamples(
-      admin,
-      track,
-      attempt.exam_id as string,
-      attemptId,
-      needsModel.map((essay) => essay.questionId),
-    );
-    const seenExamples = new Set<string>();
-    const examples: GradedExample[] = [];
-    for (const essay of needsModel) {
-      const ranked = rankExamples(
-        { questionId: essay.questionId, examId: attempt.exam_id as string, body: essay.body },
-        pool,
-        3,
-      );
-      for (const example of ranked) {
-        const key = `${example.questionId}\n${example.awardedPoints}\n${example.answerText}`;
-        if (seenExamples.has(key)) continue;
-        seenExamples.add(key);
-        examples.push(example);
-        if (examples.length >= PROMPT_EXAMPLE_CAP) break;
-      }
-      if (examples.length >= PROMPT_EXAMPLE_CAP) break;
-    }
-    const questions: QuestionToGrade[] = needsModel.map((essay) => ({
-      questionId: essay.questionId,
-      body: essay.body,
-      maxPoints: essay.maxPoints,
-      modelAnswer: essay.modelAnswer,
-      answerText: essay.answerText,
-    }));
-    const chat = await markEssays(
-      config,
-      buildGradingMessages({ track, questions, examples }),
-      questions.map((question) => ({ questionId: question.questionId, maxPoints: question.maxPoints })),
-    );
-    if (!("ok" in chat)) return chat;
-    gradedBy = chat.model;
-
-    const parsed = parseGradeResponse(
-      chat.content,
-      questions.map((question) => ({ questionId: question.questionId, maxPoints: question.maxPoints })),
-    );
-    if (!parsed.ok) return failure("invalid_json");
-
-    const byId = new Map(needsModel.map((essay) => [essay.questionId, essay]));
-    for (const grade of parsed.grades) {
-      const essay = byId.get(grade.questionId);
-      if (!essay) continue;
-      ready.push({
-        questionId: grade.questionId,
-        awardedPoints: clampScore(grade.awardedPoints, essay.maxPoints),
-        feedback: scrubSecret(grade.feedback, config.apiKey).slice(0, 800),
-      });
-    }
-  }
-
-  if (ready.length === 0) {
-    return { ok: true, published: false, mode, suggestions: [], skipped };
-  }
-
-  const rows = ready.map((grade) => ({
-    attempt_id: attemptId,
-    question_id: grade.questionId,
-    awarded_points: grade.awardedPoints,
-    feedback: grade.feedback,
-    model: gradedBy,
-  }));
-  const { error: saveError } = await admin
-    .from("ai_grade_suggestions")
-    .upsert(rows, { onConflict: "attempt_id,question_id" });
-  if (saveError) {
-    return { error: missingSchema(saveError) ? MIGRATION : "تعذّر حفظ الاقتراح. إجابة الطالب محفوظة." };
-  }
-
-  let published = false;
-  if (publish) {
-    const { error: publishError } = await admin.rpc("apply_ai_grades", {
-      p_attempt_id: attemptId,
-      p_grades: ready.map((grade) => ({
-        question_id: grade.questionId,
-        awarded_points: grade.awardedPoints,
-        feedback: grade.feedback,
-      })),
-    });
-    if (publishError) {
-      return {
-        error: missingSchema(publishError)
-          ? MIGRATION
-          : "الاقتراح اتحفظ، بس الدرجة ما اتبعتتش للطالب. جرّب تاني أو اكتبها بنفسك.",
-      };
-    }
-    published = true;
+  if (!settled.ok) {
+    return { error: settled.error, reason: settled.reason, saved: toViews(settled.saved) };
   }
 
   return {
     ok: true,
-    published,
+    published: settled.published,
     mode,
-    suggestions: ready.map((grade) => ({
-      question_id: grade.questionId,
-      awarded_points: grade.awardedPoints,
-      feedback: grade.feedback,
-    })),
-    skipped,
+    suggestions: toViews(settled.grades),
+    skipped: parts.skipped,
   };
 }
 

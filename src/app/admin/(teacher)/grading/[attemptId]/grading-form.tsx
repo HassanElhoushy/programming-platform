@@ -8,6 +8,7 @@ import { Loader2, Send } from "lucide-react";
 import { prepareAttemptAction } from "@/app/actions/ai-grading";
 import { gradeAttemptAction } from "@/app/actions/admin-students";
 import { Badge } from "@/components/ui/primitives";
+import { gradingRetryForcesAll } from "@/lib/ai/retry";
 import { formatPoints } from "@/lib/format";
 import type { ReviewQuestion } from "@/lib/types";
 
@@ -54,6 +55,9 @@ export function GradingForm({
           .map((question) => question.id),
       ),
   );
+  const [suggestionIds, setSuggestionIds] = useState<Set<string>>(
+    () => new Set(Object.keys(suggestions)),
+  );
 
   const [drafts, setDrafts] = useState<Record<string, Draft>>(() =>
     Object.fromEntries(
@@ -86,6 +90,11 @@ export function GradingForm({
     items: { question_id: string; awarded_points: number; feedback: string }[],
     replace: boolean,
   ) {
+    setSuggestionIds((prev) => {
+      const next = new Set(prev);
+      for (const item of items) next.add(item.question_id);
+      return next;
+    });
     setFromAi((prev) => {
       const next = new Set(prev);
       for (const item of items) next.add(item.question_id);
@@ -150,12 +159,23 @@ export function GradingForm({
     });
   }
 
+  function retryForcesAll(): boolean {
+    return gradingRetryForcesAll(
+      questions.map((question) => ({
+        alreadyGraded: question.awarded_points !== null,
+        imageOnly: !answerText(question) && Boolean(question.image_path),
+        hasSuggestion: suggestionIds.has(question.id),
+      })),
+    );
+  }
+
   async function retry(force: boolean) {
     setError(null);
     setPreparing(true);
     const result = await prepareAttemptAction(attemptId, force);
     setPreparing(false);
     if ("error" in result) {
+      if (result.saved?.length) applySuggestions(result.saved, false);
       setError(result.error);
       return;
     }
@@ -332,7 +352,7 @@ export function GradingForm({
               type="button"
               className="btn btn-secondary"
               disabled={pending || preparing}
-              onClick={() => retry(true)}
+              onClick={() => retry(retryForcesAll())}
             >
               {mode === "auto" ? "صحّح تاني" : "اقترح تاني"}
             </button>

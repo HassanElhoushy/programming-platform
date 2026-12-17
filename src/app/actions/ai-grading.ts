@@ -3,14 +3,13 @@
 import { revalidatePath } from "next/cache";
 
 import { requireAdmin } from "@/lib/auth";
-import { prepareAttempt, type PrepareOk } from "@/lib/ai/run";
-import type { ChatFailureReason } from "@/lib/ai/chat";
+import { prepareAttempt, type PrepareError, type PrepareOk } from "@/lib/ai/run";
 import { createClient } from "@/lib/supabase/server";
 
 export async function prepareAttemptAction(
   attemptId: string,
   force = false,
-): Promise<PrepareOk | { error: string; reason?: ChatFailureReason }> {
+): Promise<PrepareOk | PrepareError> {
   await requireAdmin();
   const result = await prepareAttempt(attemptId, { force, publish: "from-setting" });
   if ("ok" in result && result.published) {

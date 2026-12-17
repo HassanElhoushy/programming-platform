@@ -80,6 +80,12 @@ export default async function GradeAttemptPage({
       const result = await prepareAttempt(attemptId, { force: false, publish: "from-setting" });
       if ("error" in result) {
         prepareError = result.error;
+        for (const row of result.saved ?? []) {
+          suggestionMap[row.question_id] = {
+            awarded_points: row.awarded_points,
+            feedback: row.feedback,
+          };
+        }
       } else {
         for (const row of result.suggestions) {
           suggestionMap[row.question_id] = {
