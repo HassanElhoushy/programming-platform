@@ -147,7 +147,7 @@ export function ReviewQuestionCard({
         <div className="divider mt-4 pt-3">
           <div className="mb-1 flex flex-wrap items-center gap-2">
             <p className="text-xs font-medium text-ink-2">
-              {question.grade_source === "ai"
+              {viewer === "teacher" && question.grade_source === "ai"
                 ? en
                   ? "Notes"
                   : "ملاحظات"
@@ -155,7 +155,7 @@ export function ReviewQuestionCard({
                   ? "Teacher's notes"
                   : "ملاحظات المدرّس"}
             </p>
-            {question.grade_source === "ai" ? (
+            {viewer === "teacher" && question.grade_source === "ai" ? (
               <Badge tone="wait">{en ? "Marked by AI" : "تصحيح بالذكاء الاصطناعي"}</Badge>
             ) : null}
           </div>

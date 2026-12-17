@@ -73,9 +73,9 @@ export default async function AdminHomePage() {
       ? [
           {
             href: "/admin/grading" as const,
-            label: "تصحيح ذكاء اصطناعي بانتظار مراجعتك",
+            label: "درجات اتبعتت وبانتظار مراجعتك",
             value: aiReviewCount,
-            hint: "درجات اتبعتت للطلبة ولسه ما اعتمدتهاش",
+            hint: "الموافقة التلقائية نشرتها، ولسه ما راجعتهاش من صفحة التصحيح",
           },
         ]
       : []),

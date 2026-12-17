@@ -120,11 +120,22 @@ export function rankExamples(
   return picked.slice(0, limit);
 }
 
-function schemeBlock(modelAnswer: string | null): string {
+/**
+ * السؤال المتصحح ياخد التوزيع كامل. أمثلة المدرّس أقصر: الدرجة
+ * والملاحظة هما المعايرة، والنص الطويل بيزوّد التفكير من غير ما
+ * يغيّر التوزيع. لو المثال خالف التوزيع، التعليمات تتبع التوزيع.
+ */
+const LIVE_SCHEME = { whole: 2500, answer: 1500, scheme: 1000 };
+const EXAMPLE_SCHEME = { whole: 700, answer: 400, scheme: 300 };
+
+function schemeBlock(
+  modelAnswer: string | null,
+  limits: { whole: number; answer: number; scheme: number },
+): string {
   if (!modelAnswer?.trim()) return "No model answer was stored.";
   const { answer, scheme } = splitModelAnswer(modelAnswer);
-  if (!scheme) return clip(modelAnswer, 2500);
-  return `Model answer:\n${clip(answer, 1500)}\nMark scheme:\n${clip(scheme, 1000)}`;
+  if (!scheme) return clip(modelAnswer, limits.whole);
+  return `Model answer:\n${clip(answer, limits.answer)}\nMark scheme:\n${clip(scheme, limits.scheme)}`;
 }
 
 export function buildGradingMessages(input: {
@@ -156,12 +167,12 @@ export function buildGradingMessages(input: {
     const same = gradingIds.has(example.questionId) ? "same question" : "similar question";
     return [
       `Example ${index + 1} (${same})`,
-      `Question: ${clip(example.questionBody, 500)}`,
+      `Question: ${clip(example.questionBody, 360)}`,
       `Maximum: ${example.maxPoints}`,
-      schemeBlock(example.modelAnswer),
-      `Student answer: ${clip(example.answerText, 700)}`,
+      schemeBlock(example.modelAnswer, EXAMPLE_SCHEME),
+      `Student answer: ${clip(example.answerText, 480)}`,
       `Teacher score: ${example.awardedPoints}`,
-      `Teacher feedback: ${clip(example.feedback, 400) || "(none)"}`,
+      `Teacher feedback: ${clip(example.feedback, 220) || "(none)"}`,
     ].join("\n");
   });
 
@@ -170,7 +181,7 @@ export function buildGradingMessages(input: {
       `question_id: ${question.questionId}`,
       `Question: ${clip(question.body, 2000)}`,
       `Maximum: ${question.maxPoints}`,
-      schemeBlock(question.modelAnswer),
+      schemeBlock(question.modelAnswer, LIVE_SCHEME),
       `Student answer: ${clip(question.answerText, 4000)}`,
     ].join("\n"),
   );

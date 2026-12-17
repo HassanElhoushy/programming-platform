@@ -80,12 +80,23 @@ export default async function GradingPage() {
     (a.submitted_at ?? "").localeCompare(b.submitted_at ?? ""),
   );
   const migrationMissing = availability === "ready" && mode === "unavailable";
+  const readyForApproval = new Set<string>();
+  const attemptIds = attempts.map((attempt) => attempt.id);
+  if (attemptIds.length > 0) {
+    const suggestions = await supabase
+      .from("ai_grade_suggestions")
+      .select("attempt_id")
+      .in("attempt_id", attemptIds);
+    if (!suggestions.error) {
+      for (const row of suggestions.data ?? []) readyForApproval.add(row.attempt_id);
+    }
+  }
 
   return (
     <>
       <PageHeader
         title="تصحيح الامتحانات"
-        subtitle="التسليمات اللي فيها أسئلة مقالية لسه ما اتصححتش، واللي الذكاء الاصطناعي نشرها وبانتظار مراجعتك"
+        subtitle="المقالي بيتصحح أول ما الطالب يسلّم. اللي مستنيك توافق عليه، واللي الذكاء الاصطناعي نشره ولسه ما راجعتوش"
       />
 
       {availability !== "off" ? (
@@ -136,7 +147,13 @@ export default async function GradingPage() {
               <AttemptLink
                 key={attempt.id}
                 attempt={attempt}
-                badge={<Badge tone="wait">بانتظار التصحيح</Badge>}
+                badge={
+                  readyForApproval.has(attempt.id) ? (
+                    <Badge tone="accent">جاهز للموافقة</Badge>
+                  ) : (
+                    <Badge tone="wait">بانتظار التصحيح</Badge>
+                  )
+                }
               />
             ))}
           </div>

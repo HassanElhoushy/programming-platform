@@ -81,7 +81,7 @@ export function AiGradingPanel({
   if (incomplete) {
     return (
       <div className="card mb-4 px-4 py-3.5">
-        <p className="text-sm font-medium text-ink">تصحيح المقالي بالذكاء الاصطناعي</p>
+        <p className="text-sm font-medium text-ink">موافقة تلقائية على تصحيح المقالي</p>
         <p className="mt-1 text-xs leading-relaxed text-ink-3">
           المفتاح موجود، بس ناقص عنوان الخدمة أو اسم الموديل. التصحيح اليدوي شغال زي ما هو.
         </p>
@@ -92,7 +92,7 @@ export function AiGradingPanel({
   if (migrationMissing) {
     return (
       <div className="card mb-4 px-4 py-3.5">
-        <p className="text-sm font-medium text-ink">تصحيح المقالي بالذكاء الاصطناعي</p>
+        <p className="text-sm font-medium text-ink">موافقة تلقائية على تصحيح المقالي</p>
         <p className="mt-1 text-xs leading-relaxed text-ink-3">
           المفتاح متظبط، بس تحديث قاعدة البيانات لسه ما اتطبّقش. شغّل ملف SQL رقم ٣٦
           بعد الملفات ٣٢ إلى ٣٥. لحد ما تعمله التصحيح يدوي زي الأول.
@@ -107,18 +107,18 @@ export function AiGradingPanel({
     <div className="card mb-4 px-4 py-3.5">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-sm font-medium text-ink">تصحيح تلقائي للمقالي</p>
+          <p className="text-sm font-medium text-ink">موافقة تلقائية على تصحيح المقالي</p>
           <p className="mt-1 text-xs leading-relaxed text-ink-3">
             {auto
-              ? "مفتوح، وده الافتراضي. لما الطالب يسلّم، المقالي يتصحح والدرجة تتبعت له. تراجعها بعدين من القائمة تحت، والحفظ بيعتمدها وبيشيل علامة الذكاء الاصطناعي."
-              : "مقفول. الاقتراح يتملى في صفحة التصحيح، والدرجة ما تتبعتش غير لما تحفظها بنفسك."}
+              ? "مفعّلة. التصحيح بيبدأ تلقائي أول ما الطالب يسلّم والدرجة بتتبعت للطالب على طول من غير ما تستنى موافقتك (وتقدر تراجعها وتعدّلها بعدين من القائمة تحت)."
+              : "مقفولة. التصحيح بيبدأ تلقائي أول ما الطالب يسلّم، ويستناك تراجع وتوافق قبل ما الدرجة توصل للطالب."}
           </p>
         </div>
         <button
           type="button"
           role="switch"
           aria-checked={auto}
-          aria-label="التصحيح التلقائي"
+          aria-label="موافقة تلقائية على تصحيح المقالي"
           disabled={pending}
           onClick={toggle}
           className={cn(
@@ -144,7 +144,7 @@ export function AiGradingPanel({
             onClick={runBacklog}
           >
             {pending ? <Loader2 className="size-4 animate-spin" strokeWidth={1.5} /> : null}
-            {auto ? "صحّح التسليمات المنتظرة وانشرها" : "جهّز اقتراحات للتسليمات المنتظرة"}
+            {auto ? "ابعت درجات التسليمات المنتظرة" : "جهّز اللي مستنيك توافق عليه"}
           </button>
           {progress ? <span className="tnum text-xs text-ink-3">{progress}</span> : null}
         </div>

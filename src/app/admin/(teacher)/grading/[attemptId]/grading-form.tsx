@@ -165,6 +165,9 @@ export function GradingForm({
 
   const aiUnreviewed = questions.some((question) => question.grade_source === "ai");
   const hasUngraded = questions.some((question) => question.awarded_points === null);
+  const prefilled = questions.some(
+    (question) => question.awarded_points === null && fromAi.has(question.id),
+  );
 
   return (
     <>
@@ -298,7 +301,11 @@ export function GradingForm({
 
         {saved ? (
           <p className="badge badge-ok mb-3 w-full justify-start px-3 py-2">
-            {aiUnreviewed ? "اتعتمد التصحيح ووصل للطالب." : "اتحفظ التصحيح ووصل للطالب."}
+            {prefilled
+              ? "اتبعتت الدرجة والملاحظات للطالب."
+              : aiUnreviewed
+                ? "اتعتمد التصحيح ووصل للطالب."
+                : "اتحفظ التصحيح ووصل للطالب."}
           </p>
         ) : null}
 
@@ -311,11 +318,13 @@ export function GradingForm({
             )}
             {pending
               ? "جارٍ الإرسال…"
-              : aiUnreviewed
-                ? "اعتماد التصحيح"
-                : alreadyGraded
-                  ? "حفظ التعديلات"
-                  : "إرسال التصحيح"}
+              : prefilled
+                ? "اعتماد وإرسال للطالب"
+                : aiUnreviewed
+                  ? "اعتماد التصحيح"
+                  : alreadyGraded
+                    ? "حفظ التعديلات"
+                    : "إرسال التصحيح"}
           </button>
 
           {mode && hasUngraded ? (
@@ -329,7 +338,9 @@ export function GradingForm({
             </button>
           ) : null}
 
-          {aiUnreviewed ? (
+          {prefilled ? (
+            <Badge tone="accent">الدرجة متعبّية. راجعها وابعتها للطالب</Badge>
+          ) : aiUnreviewed ? (
             <Badge tone="wait">الحفظ بيعتمد الدرجة وبيشيلها من قائمة المراجعة</Badge>
           ) : alreadyGraded ? (
             <Badge tone="muted">الامتحان ده اتصحح قبل كده — أي تعديل هنا هيوصل للطالب على طول</Badge>
