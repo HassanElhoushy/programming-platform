@@ -1,7 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 
-import { dailyLimitFrom } from "@/lib/study/limits";
-import { cairoDayStart } from "@/lib/study/time";
+import { cairoDayStart } from "@/lib/cairo-time";
 
 /**
  * تقرير تشغيل أسبوعي. أعداد فقط، من غير أسماء ولا إيميلات ولا موبايلات
@@ -221,9 +220,19 @@ export function accessExpiringCount(input: {
   return total;
 }
 
-/** نفس سقف رسائل المذاكرة: فاضي يعني ١٥، ومن ١ لـ ١٠٠. */
+function clampInt(raw: string | undefined, fallback: number, min: number, max: number): number {
+  if (raw == null || raw.trim() === "") return fallback;
+  const value = Number(raw);
+  if (!Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, Math.trunc(value)));
+}
+
+/**
+ * سقف رسائل المساعد القديم، لسه بنعدّ بيه study_messages في التقرير.
+ * الجداول تفضل في القاعدة من غير حذف. فاضي يعني ١٥، ومن ١ لـ ١٠٠.
+ */
 export function dailyMessageLimit(raw: string | undefined): number {
-  return dailyLimitFrom(raw);
+  return clampInt(raw, 15, 1, 100);
 }
 
 export type StudyMessage = { student: string; at: string };

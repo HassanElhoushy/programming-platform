@@ -4,12 +4,19 @@
  * التشغيل: npx tsx scripts/check-ai-grading.ts
  */
 
+import { pauseBeforeNextGrade } from "../src/lib/ai/batch";
 import {
   buildChatBody,
   chatCompletionsUrl,
+  defaultGeminiReasoningEffort,
   GEMINI_GRADING_FALLBACK_MODEL,
   GEMINI_GRADING_MODEL,
   GEMINI_OPENAI_BASE_URL,
+  GRADING_MAX_TOKENS,
+  gradingFailureMessage,
+  postChatCompletion,
+  rateLimitWaitMs,
+  recoverChatAttempt,
   resolveGradingModel,
   resolveGradingReasoningInput,
   resolveReasoningEffort,
@@ -21,6 +28,7 @@ import {
   canApplyAiGrade,
   clampScore,
   emptyFeedback,
+  gradesCover,
   parseGradeResponse,
   rankExamples,
   scoreAgreement,
@@ -161,7 +169,7 @@ const gemini: ChatConfig = {
   apiKey: "secret-key",
   baseUrl: GEMINI_OPENAI_BASE_URL,
   model: GEMINI_GRADING_MODEL,
-  reasoningEffort: resolveReasoningEffort(GEMINI_OPENAI_BASE_URL, undefined),
+  reasoningEffort: resolveReasoningEffort(GEMINI_OPENAI_BASE_URL, undefined, GEMINI_GRADING_MODEL),
 };
 check(
   "عنوان جيميناي الرسمي",
@@ -171,7 +179,7 @@ check(
 check("الشرطة الأخيرة ما تتكررش", chatCompletionsUrl(`${GEMINI_OPENAI_BASE_URL}/`) .includes("/openai/chat/completions"));
 check("عنوان فيه المسار ما يتضاعفش", chatCompletionsUrl(`${GEMINI_OPENAI_BASE_URL}/chat/completions`).endsWith("/chat/completions") && !chatCompletionsUrl(`${GEMINI_OPENAI_BASE_URL}/chat/completions`).includes("/chat/completions/chat"));
 check("عنوان جيميناي يتعرف", usesGeminiEndpoint(GEMINI_OPENAI_BASE_URL));
-check("جيميناي يبعت تفكير minimal", gemini.reasoningEffort === "minimal");
+check("جيميناي ٤ يبعت تفكير low", gemini.reasoningEffort === "low");
 
 const body = buildChatBody(gemini, messages);
 check("الجسم فيه موديل التصحيح", body.model === GEMINI_GRADING_MODEL);
@@ -197,7 +205,8 @@ check(
   GEMINI_GRADING_FALLBACK_MODEL === "gemini-3.8-flash",
 );
 check("الجسم يطلب جيسون", JSON.stringify(body.response_format) === JSON.stringify({ type: "json_object" }));
-check("الجسم فيه minimal", body.reasoning_effort === "minimal");
+check("الجسم فيه low", body.reasoning_effort === "low");
+check("حد الإخراج يكفي التفكير والدرجة", body.max_tokens === GRADING_MAX_TOKENS && GRADING_MAX_TOKENS >= 4096);
 check("المفتاح مش في الجسم", !JSON.stringify(body).includes("secret-key"));
 
 const openai = buildChatBody(
@@ -212,6 +221,165 @@ const openai = buildChatBody(
 check("مزود تاني ما يتبعتلوش تفكير", !("reasoning_effort" in openai));
 check("off يمنع التفكير حتى على جيميناي", resolveReasoningEffort(GEMINI_OPENAI_BASE_URL, "off") === null);
 check("none يتبعت لو اتطلب", resolveReasoningEffort(GEMINI_OPENAI_BASE_URL, "none") === "none");
+check("فلاش ٣٫٨ افتراضيًا low", defaultGeminiReasoningEffort("gemini-3.8-flash") === "low");
+check("٢٫٥ يقفل التفكير", defaultGeminiReasoningEffort("gemini-2.5-flash-lite") === "none");
+check("جيميناي ٣ العادي لسه minimal", defaultGeminiReasoningEffort("gemini-3-flash") === "minimal");
+check(
+  "البيئة تتقدم على الافتراضي",
+  resolveReasoningEffort(GEMINI_OPENAI_BASE_URL, "high", "gemini-3.8-flash") === "high",
+);
+check("العربي يطلب درجة جزئية", arabic[0].content.includes("0.5") && arabic[0].content.includes("Arabic"));
+check("الملاحظة ما تلصقش الإجابة النموذجية", arabic[0].content.includes("Do not paste the model answer"));
 
-console.log(`\n${pass}/${pass + fail}`);
-process.exit(fail === 0 ? 0 : 1);
+const prose = parseGradeResponse(
+  'النتيجة:\n{"grades":{"question_id":"q1","awarded_points":1.5,"feedback":"ناقص مثال"}}\nخلص',
+  questions,
+);
+check("جيسون جوه كلام يتقرأ", prose.ok && prose.ok && prose.grades[0]?.awardedPoints === 1.5);
+check("التغطية ناقصة", gradesCover([{ questionId: "q1" }], ["q1", "q2"]) === false);
+check("التغطية كاملة", gradesCover([{ questionId: "q1" }, { questionId: "q2" }], ["q1", "q2"]));
+
+const baseAttempt = {
+  model: "gemini-2.5-flash-lite",
+  reasoningEffort: "none" as string | null,
+  jsonObject: true,
+  fallbackUsed: false,
+};
+const fallen = recoverChatAttempt(baseAttempt, 404, "models/gemini-2.5-flash-lite is not found", GEMINI_GRADING_FALLBACK_MODEL);
+check("٤٠٤ ينقل للفلاش", fallen?.model === GEMINI_GRADING_FALLBACK_MODEL && fallen.fallbackUsed);
+check("البديل ما يبعتش none", fallen?.reasoningEffort === "low");
+const minimalRejected = recoverChatAttempt(
+  { model: "gemini-3.8-flash", reasoningEffort: "minimal", jsonObject: true, fallbackUsed: false },
+  400,
+  "reasoning_effort minimal is not supported",
+  GEMINI_GRADING_FALLBACK_MODEL,
+);
+check("رفض minimal ينزل لـ low", minimalRejected?.reasoningEffort === "low" && minimalRejected.model === "gemini-3.8-flash");
+const noneRejected = recoverChatAttempt(
+  { model: "gemini-3.8-flash", reasoningEffort: "none", jsonObject: true, fallbackUsed: false },
+  400,
+  "Thinking level NONE is not supported for this model",
+  GEMINI_GRADING_FALLBACK_MODEL,
+);
+check("رفض none على ٣٫٨ ينزل لـ low", noneRejected?.reasoningEffort === "low");
+check(
+  "نفس الموديل ما يتلفش على نفسه",
+  recoverChatAttempt(
+    { model: GEMINI_GRADING_FALLBACK_MODEL, reasoningEffort: "low", jsonObject: true, fallbackUsed: false },
+    404,
+    "not found",
+    GEMINI_GRADING_FALLBACK_MODEL,
+  ) === null,
+);
+check("انتظار ٤٢٩ ثانية واحدة", rateLimitWaitMs("1", 20_000, 0) === 1_000);
+check("ميزانية ضيقة ما تستناش", rateLimitWaitMs("8", 3_000, 0) === null);
+
+check("فاصل الدفعة من أولها", pauseBeforeNextGrade(0, false) === 6_000);
+check("نداء بطيء من غير فاصل زيادة", pauseBeforeNextGrade(8_000, false) === 0);
+check("بعد حد الطلبات نستنى أطول", pauseBeforeNextGrade(1_000, true) === 15_000);
+
+const modelMissing = gradingFailureMessage({ reason: "model_not_found", status: 404 });
+const limited = gradingFailureMessage({ reason: "rate_limit", status: 429 });
+check("سبب ٤٠٤ مفهوم", modelMissing.includes("404") && modelMissing.includes("الموديل"));
+check("سبب ٤٢٩ مفهوم", limited.includes("429"));
+check(
+  "الرسالة من غير سر",
+  !modelMissing.includes("secret-key") && !limited.includes("Bearer") && !gradingFailureMessage({ reason: "auth", status: 401 }).includes("secret-key"),
+);
+
+function textResponse(status: number, text: string, headers?: Record<string, string>) {
+  return new Response(text, { status, headers });
+}
+
+async function checkNetwork() {
+const secret = "secret-key";
+const switched: Record<string, unknown>[] = [];
+const switchedResult = await postChatCompletion(
+  {
+    apiKey: secret,
+    baseUrl: GEMINI_OPENAI_BASE_URL,
+    model: "gemini-2.5-flash-lite",
+    reasoningEffort: "none",
+  },
+  [{ role: "user", content: "grade" }],
+  {
+    timeoutMs: 5_000,
+    sleepImpl: async () => {},
+    fetchImpl: async (_url, init) => {
+      switched.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+      if (switched.length === 1) return textResponse(404, "models/gemini-2.5-flash-lite is not found");
+      return textResponse(200, JSON.stringify({ choices: [{ message: { content: "{\"ok\":true}" } }] }));
+    },
+  },
+);
+check("النداء التاني على الفلاش", switchedResult.ok && switchedResult.model === GEMINI_GRADING_FALLBACK_MODEL);
+check("جسم البديل low", switched[1]?.reasoning_effort === "low");
+check("سر المفتاح مش في نتيجة النداء", !JSON.stringify(switchedResult).includes(secret));
+
+let slept = 0;
+let attempts = 0;
+const limitedResult = await postChatCompletion(
+  {
+    apiKey: secret,
+    baseUrl: GEMINI_OPENAI_BASE_URL,
+    model: "gemini-3.8-flash",
+    reasoningEffort: "low",
+  },
+  [{ role: "user", content: "grade" }],
+  {
+    timeoutMs: 20_000,
+    sleepImpl: async (ms) => {
+      slept += ms;
+    },
+    fetchImpl: async () => {
+      attempts += 1;
+      if (attempts === 1) return textResponse(429, "quota exceeded secret-key", { "retry-after": "1" });
+      return textResponse(200, JSON.stringify({ choices: [{ message: { content: "```json\n{\"grades\":[]}\n```" } }] }));
+    },
+  },
+);
+check("٤٢٩ يتعمله محاولة تانية", limitedResult.ok && attempts === 2 && slept === 1_000);
+check("نص الخطأ مش راجع للواجهة", !JSON.stringify(limitedResult).includes(secret));
+
+const refused = await postChatCompletion(
+  {
+    apiKey: secret,
+    baseUrl: GEMINI_OPENAI_BASE_URL,
+    model: "gemini-3.8-flash",
+    reasoningEffort: "low",
+  },
+  [{ role: "user", content: "grade" }],
+  {
+    timeoutMs: 5_000,
+    fallbackModel: null,
+    sleepImpl: async () => {},
+    fetchImpl: async () => textResponse(401, "invalid api key secret-key"),
+  },
+);
+check("رفض المفتاح من غير نص الخادم", !refused.ok && refused.reason === "auth" && !JSON.stringify(refused).includes(secret));
+check("رسالة الرفض فيها الحالة", gradingFailureMessage(refused.ok ? { reason: "http", status: null } : refused).includes("(401)"));
+
+const timedOut = await postChatCompletion(
+  {
+    apiKey: secret,
+    baseUrl: GEMINI_OPENAI_BASE_URL,
+    model: "gemini-3.8-flash",
+    reasoningEffort: "low",
+  },
+  [{ role: "user", content: "grade" }],
+  {
+    timeoutMs: 5_000,
+    fetchImpl: async () => {
+      const error = new Error("The operation was aborted due to timeout");
+      error.name = "TimeoutError";
+      throw error;
+    },
+  },
+);
+check("انتهاء المهلة سبب واضح", !timedOut.ok && timedOut.reason === "timeout");
+}
+
+checkNetwork().then(() => {
+  console.log(`\n${pass}/${pass + fail}`);
+  process.exit(fail === 0 ? 0 : 1);
+});

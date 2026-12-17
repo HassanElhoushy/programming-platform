@@ -20,12 +20,6 @@ const BASE: Record<UiLocale, StudentNavItem[]> = {
   ],
 };
 
-export function studentNav(locale: UiLocale, assistant: boolean): StudentNavItem[] {
-  const items = BASE[locale].map((item) => ({ ...item }));
-  if (!assistant) return items;
-  const ask: StudentNavItem =
-    locale === "en" ? { href: "/study", label: "Ask" } : { href: "/study", label: "اسأل" };
-  const contentAt = items.findIndex((item) => item.href === "/content");
-  items.splice(contentAt + 1, 0, ask);
-  return items;
+export function studentNav(locale: UiLocale): StudentNavItem[] {
+  return BASE[locale].map((item) => ({ ...item }));
 }

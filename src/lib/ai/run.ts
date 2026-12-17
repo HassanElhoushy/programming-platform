@@ -2,13 +2,22 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readAiConfig } from "@/lib/ai/config";
-import { postChatCompletion, type ChatFailure } from "@/lib/ai/chat";
+import {
+  GEMINI_GRADING_FALLBACK_MODEL,
+  GRADING_CALL_TIMEOUT_MS,
+  gradingFailureMessage,
+  postChatCompletion,
+  type ChatConfig,
+  type ChatFailureReason,
+  type ChatMessage,
+} from "@/lib/ai/chat";
 import {
   buildGradingMessages,
   canApplyAiGrade,
   clampScore,
   emptyFeedback,
   essayText,
+  gradesCover,
   parseGradeResponse,
   rankExamples,
   scrubSecret,
@@ -20,7 +29,7 @@ import {
 
 type Admin = ReturnType<typeof createAdminClient>;
 
-const MODEL_TIMEOUT_MS = 7000;
+const MODEL_TIMEOUT_MS = GRADING_CALL_TIMEOUT_MS;
 
 export interface AiSuggestionView {
   question_id: string;
@@ -39,12 +48,35 @@ export interface PrepareOk {
 const MIGRATION =
   "تحديث قاعدة البيانات لسه ما اتطبّقش. شغّل ملف SQL رقم ٣٦ بعد الملفات ٣٢ إلى ٣٥، والتصحيح اليدوي شغال لحد ما تعمله.";
 
-function failureText(reason: ChatFailure): string {
-  if (reason === "timeout") {
-    return "الذكاء الاصطناعي اتأخر في الرد. إجابة الطالب محفوظة، وجرّب تاني.";
+function failure(reason: ChatFailureReason, status: number | null = null): {
+  error: string;
+  reason: ChatFailureReason;
+} {
+  return { error: gradingFailureMessage({ reason, status }), reason };
+}
+
+async function markEssays(
+  config: ChatConfig,
+  messages: ChatMessage[],
+  questions: { questionId: string; maxPoints: number }[],
+): Promise<{ ok: true; content: string; model: string } | { error: string; reason: ChatFailureReason }> {
+  const ids = questions.map((question) => question.questionId);
+  let modelUsed = config.model;
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const chat = await postChatCompletion(config, messages, {
+      timeoutMs: MODEL_TIMEOUT_MS,
+      fallbackModel: GEMINI_GRADING_FALLBACK_MODEL,
+    });
+    if (!chat.ok) return failure(chat.reason, chat.status);
+    modelUsed = chat.model;
+    const parsed = parseGradeResponse(chat.content, questions);
+    if (parsed.ok && gradesCover(parsed.grades, ids)) {
+      return { ok: true, content: chat.content, model: modelUsed };
+    }
   }
-  if (reason === "empty") return "الخدمة ردّت فاضي. إجابة الطالب محفوظة، وجرّب تاني.";
-  return "خدمة الذكاء الاصطناعي رفضت الطلب. راجع المفتاح والعنوان والموديل، وإجابة الطالب محفوظة.";
+
+  return failure("invalid_json");
 }
 
 function missingSchema(error: { code?: string; message?: string } | null): boolean {
@@ -224,7 +256,7 @@ async function loadEssays(admin: Admin, attemptId: string, examId: string): Prom
 export async function prepareAttempt(
   attemptId: string,
   opts: { force: boolean; publish: boolean | "from-setting" },
-): Promise<PrepareOk | { error: string }> {
+): Promise<PrepareOk | { error: string; reason?: ChatFailureReason }> {
   const config = readAiConfig();
   if (!config) return { error: "الذكاء الاصطناعي مش متظبط على السيرفر." };
 
@@ -251,6 +283,7 @@ export async function prepareAttempt(
   const skipped: PrepareOk["skipped"] = [];
   const ready: ProposedGrade[] = [];
   const needsModel: EssayRow[] = [];
+  let gradedBy = config.model;
 
   for (const essay of essays) {
     if (!canApplyAiGrade(essay.gradedAt)) {
@@ -306,18 +339,19 @@ export async function prepareAttempt(
       modelAnswer: essay.modelAnswer,
       answerText: essay.answerText,
     }));
-    const chat = await postChatCompletion(
+    const chat = await markEssays(
       config,
       buildGradingMessages({ track, questions, examples }),
-      { timeoutMs: MODEL_TIMEOUT_MS },
+      questions.map((question) => ({ questionId: question.questionId, maxPoints: question.maxPoints })),
     );
-    if (!chat.ok) return { error: failureText(chat.reason) };
+    if (!("ok" in chat)) return chat;
+    gradedBy = chat.model;
 
     const parsed = parseGradeResponse(
       chat.content,
       questions.map((question) => ({ questionId: question.questionId, maxPoints: question.maxPoints })),
     );
-    if (!parsed.ok) return { error: "الرد ما كانش مفهوم. إجابة الطالب محفوظة، وجرّب تاني." };
+    if (!parsed.ok) return failure("invalid_json");
 
     const byId = new Map(needsModel.map((essay) => [essay.questionId, essay]));
     for (const grade of parsed.grades) {
@@ -340,7 +374,7 @@ export async function prepareAttempt(
     question_id: grade.questionId,
     awarded_points: grade.awardedPoints,
     feedback: grade.feedback,
-    model: config.model,
+    model: gradedBy,
   }));
   const { error: saveError } = await admin
     .from("ai_grade_suggestions")
@@ -404,6 +438,6 @@ export async function autoGradeSubmittedAttempt(attemptId: string, studentId: st
 
   const result = await prepareAttempt(attemptId, { force: false, publish: "from-setting" });
   if ("error" in result) {
-    console.error("ai-grade", attemptId, "failed");
+    console.error("ai-grade", attemptId, result.reason ?? "failed");
   }
 }
