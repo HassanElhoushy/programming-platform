@@ -19,39 +19,34 @@ export const dynamic = "force-dynamic";
 export default async function AdminHomePage() {
   const supabase = await createClient();
 
-  const [usage, motion, counts] = await Promise.all([
-    readStorageUsage(),
-    motionBackgroundEnabled(),
-    Promise.all([
-    supabase
-      .from("profiles")
-      .select("id", { count: "exact", head: true })
-      .eq("role", "student")
-      .eq("status", "pending"),
-    supabase
-      .from("exam_attempts")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "submitted")
-      .is("voided_at", null),
-    supabase
-      .from("exams")
-      .select("id", { count: "exact", head: true })
-      .eq("is_open", true)
-      .is("archived_at", null),
-    supabase
-      .from("profiles")
-      .select("id", { count: "exact", head: true })
-      .eq("role", "student")
-      .eq("status", "active"),
-    ]),
-  ]);
-  const [pendingRes, ungradedRes, openExamsRes, activeRes] = counts;
-
-  const { data: aiRows, error: aiError } = await supabase
-    .from("answers")
-    .select("attempt_id")
-    .eq("grade_source", "ai")
-    .limit(1000);
+  const [usage, motion, pendingRes, ungradedRes, openExamsRes, activeRes, aiRes] =
+    await Promise.all([
+      readStorageUsage(),
+      motionBackgroundEnabled(),
+      supabase
+        .from("profiles")
+        .select("id", { count: "exact", head: true })
+        .eq("role", "student")
+        .eq("status", "pending"),
+      supabase
+        .from("exam_attempts")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "submitted")
+        .is("voided_at", null),
+      supabase
+        .from("exams")
+        .select("id", { count: "exact", head: true })
+        .eq("is_open", true)
+        .is("archived_at", null),
+      supabase
+        .from("profiles")
+        .select("id", { count: "exact", head: true })
+        .eq("role", "student")
+        .eq("status", "active"),
+      supabase.from("answers").select("attempt_id").eq("grade_source", "ai").limit(1000),
+    ]);
+  const aiRows = aiRes.data;
+  const aiError = aiRes.error;
   const aiReviewCount = aiError
     ? 0
     : new Set((aiRows ?? []).map((row) => row.attempt_id)).size;

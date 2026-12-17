@@ -1,6 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { hasSupabaseAuthCookie } from "@/lib/supabase/session-cookie";
+
 /**
  * تجديد جلسة المستخدم على كل طلب.
  *
@@ -16,6 +18,15 @@ import { NextResponse, type NextRequest } from "next/server";
  *   4. أرجِع نفس الـ response
  */
 export async function updateSession(request: NextRequest) {
+  /*
+   * الزائر من غير كوكي جلسة مش عنده توكن يتجدد. getUser هنا كانت رحلة
+   * زيادة على كل فتح لصفحة الدخول والصفحة الرئيسية. لو الكوكي موجود
+   * لازم النداء يحصل قبل ما نرجّع الرد، عشان التجديد يتكتب على الكوكي.
+   */
+  if (!hasSupabaseAuthCookie(request.cookies.getAll().map((cookie) => cookie.name))) {
+    return { response: NextResponse.next({ request }), user: null };
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(

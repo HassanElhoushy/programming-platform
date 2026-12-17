@@ -9,6 +9,11 @@ import {
   formatDateTime,
   lessonPath,
 } from "@/lib/format";
+import {
+  boardToProgressRows,
+  isMissingRpc,
+  parseStudentBankBoard,
+} from "@/lib/bank-summary";
 import { embeddedCount, fetchAllPages } from "@/lib/postgrest-pages";
 import { createClient } from "@/lib/supabase/server";
 import type {
@@ -82,60 +87,78 @@ export async function StudentBankSection({ studentId }: { studentId: string }) {
   const supabase = await createClient();
 
   /*
-   * تقدّم طالب واحد يعدّي الألف لما يحل البنك كله. الترتيب بمعرّف
-   * السؤال عشان الصفحات تكتمل، وبعدين نرجّع ترتيب آخر إجابة في الذاكرة
-   * عشان «آخر مرة» يفضل أحدث صف مش أول صفحة.
+   * اللوحة بترجع العدّ وصفوف التقدّم في jsonb واحد، من غير ما شجرة
+   * الدرس تتكرر على كل سؤال ومن غير قصّ عند ألف صف. لو الدالة لسه
+   * ما اتطبّقتش نرجع للصفحات. شوف 41_perf_optimizations.sql.
    */
-  const progressRes = await fetchAllPages((from, to) =>
-    supabase
-      .from("bank_progress")
-      .select(
-        "question_id, state, forgot, tries, updated_at, last_response, questions(body, type, tier, points, blank_count, exam_id, exams(id, title, kind, lessons(title, position, kind, chapters(position, kind))))",
-      )
-      .eq("student_id", studentId)
-      .order("question_id", { ascending: true })
-      .range(from, to),
-  );
+  const boardRes = await supabase.rpc("get_student_bank_board", {
+    p_student_id: studentId,
+  });
+  const board = !boardRes.error ? parseStudentBankBoard(boardRes.data) : null;
 
-  if (progressRes.error) {
+  let rows: ProgressRow[];
+  const totals = new Map<string, number>();
+
+  if (board) {
+    rows = boardToProgressRows(board) as unknown as ProgressRow[];
+    for (const bank of board.banks) totals.set(bank.examId, bank.total);
+  } else if (boardRes.error && !isMissingRpc(boardRes.error)) {
     return (
       <Fold title="بنك الأسئلة" hint="تعذّر التحميل">
-        <QueryError message={progressRes.error.message} />
+        <QueryError message={boardRes.error.message} />
       </Fold>
     );
-  }
+  } else {
+    const progressRes = await fetchAllPages((from, to) =>
+      supabase
+        .from("bank_progress")
+        .select(
+          "question_id, state, forgot, tries, updated_at, last_response, questions(body, type, tier, points, blank_count, exam_id, exams(id, title, kind, lessons(title, position, kind, chapters(position, kind))))",
+        )
+        .eq("student_id", studentId)
+        .order("question_id", { ascending: true })
+        .range(from, to),
+    );
 
-  const rows = [...(progressRes.data as unknown as ProgressRow[])].sort((a, b) =>
-    b.updated_at.localeCompare(a.updated_at),
-  );
-  const examIds = [
-    ...new Set(
-      rows
-        .map((row) => row.questions?.exam_id)
-        .filter((id): id is string => !!id),
-    ),
-  ];
-
-  const totals = new Map<string, number>();
-  if (examIds.length > 0) {
-    const countsRes = await supabase
-      .from("exams")
-      .select("id, questions(count)")
-      .in("id", examIds);
-    if (countsRes.error) {
+    if (progressRes.error) {
       return (
         <Fold title="بنك الأسئلة" hint="تعذّر التحميل">
-          <QueryError message={countsRes.error.message} />
+          <QueryError message={progressRes.error.message} />
         </Fold>
       );
     }
-    for (const row of (countsRes.data ?? []) as unknown as {
-      id: string;
-      questions: { count: number }[] | null;
-    }[]) {
-      totals.set(row.id, embeddedCount(row.questions));
+
+    rows = progressRes.data as unknown as ProgressRow[];
+    const examIds = [
+      ...new Set(
+        rows
+          .map((row) => row.questions?.exam_id)
+          .filter((id): id is string => !!id),
+      ),
+    ];
+
+    if (examIds.length > 0) {
+      const countsRes = await supabase
+        .from("exams")
+        .select("id, questions(count)")
+        .in("id", examIds);
+      if (countsRes.error) {
+        return (
+          <Fold title="بنك الأسئلة" hint="تعذّر التحميل">
+            <QueryError message={countsRes.error.message} />
+          </Fold>
+        );
+      }
+      for (const row of (countsRes.data ?? []) as unknown as {
+        id: string;
+        questions: { count: number }[] | null;
+      }[]) {
+        totals.set(row.id, embeddedCount(row.questions));
+      }
     }
   }
+
+  rows = [...rows].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
 
   const groups = new Map<string, BankGroup>();
   for (const row of rows) {

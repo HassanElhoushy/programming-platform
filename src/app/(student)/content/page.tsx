@@ -30,16 +30,10 @@ export default async function ContentPage() {
   const locale: UiLocale = session.profile.track === "en" ? "en" : "ar";
   const en = locale === "en";
   const pending = session.profile.status === "pending";
-  const schoolYear = pending ? null : await readSchoolYear();
-  const expired =
-    !pending &&
-    session.profile.full_access &&
-    schoolYear !== null &&
-    !schoolYear.error &&
-    !schoolYearIsOpen(schoolYear.endsOn);
   const supabase = await createClient();
 
-  const [chaptersRes, filesRes, examsRes] = await Promise.all([
+  const [schoolYear, chaptersRes, filesRes, examsRes] = await Promise.all([
+    pending ? Promise.resolve(null) : readSchoolYear(),
     supabase
       .from("chapters")
       .select("id, title, position, kind, lessons(id, title, position, kind, video_url)")
@@ -48,6 +42,12 @@ export default async function ContentPage() {
     supabase.from("lesson_files").select("id, lesson_id").is("archived_at", null),
     supabase.from("exams").select("id, lesson_id, kind").is("archived_at", null),
   ]);
+  const expired =
+    !pending &&
+    session.profile.full_access &&
+    schoolYear !== null &&
+    !schoolYear.error &&
+    !schoolYearIsOpen(schoolYear.endsOn);
 
   const chapters = chaptersRes.data ?? [];
 

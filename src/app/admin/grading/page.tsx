@@ -34,29 +34,31 @@ export default async function GradingPage() {
   const isAdmin = session.profile.role === "admin";
   const supabase = await createClient();
   const availability = aiAvailability();
-  const mode = availability === "ready" ? await loadAiGradingMode() : "unavailable";
 
   /*
    * لا بد من تسمية المفتاح الأجنبي صراحةً: exam_attempts مرتبط بـ profiles
    * مرتين، عبر student_id وعبر voided_by. وبدون التسمية يرد PostgREST بخطأ
    * PGRST201 بدل البيانات.
    */
-  const { data, error } = await supabase
-    .from("exam_attempts")
-    .select(
-      "id, status, submitted_at, time_spent_seconds, exceeded_duration, profiles!exam_attempts_student_id_fkey(full_name), exams(title, lessons(position, kind, chapters(position, kind)))",
-    )
-    .eq("status", "submitted")
-    .is("voided_at", null)
-    .order("submitted_at", { ascending: true });
-
-  const review = await supabase
-    .from("answers")
-    .select(
-      "attempt_id, graded_at, exam_attempts!inner(id, status, submitted_at, time_spent_seconds, exceeded_duration, voided_at, profiles!exam_attempts_student_id_fkey(full_name), exams(title, lessons(position, kind, chapters(position, kind))))",
-    )
-    .eq("grade_source", "ai")
-    .limit(500);
+  const [queue, review, mode] = await Promise.all([
+    supabase
+      .from("exam_attempts")
+      .select(
+        "id, status, submitted_at, time_spent_seconds, exceeded_duration, profiles!exam_attempts_student_id_fkey(full_name), exams(title, lessons(position, kind, chapters(position, kind)))",
+      )
+      .eq("status", "submitted")
+      .is("voided_at", null)
+      .order("submitted_at", { ascending: true }),
+    supabase
+      .from("answers")
+      .select(
+        "attempt_id, graded_at, exam_attempts!inner(id, status, submitted_at, time_spent_seconds, exceeded_duration, voided_at, profiles!exam_attempts_student_id_fkey(full_name), exams(title, lessons(position, kind, chapters(position, kind))))",
+      )
+      .eq("grade_source", "ai")
+      .limit(500),
+    availability === "ready" ? loadAiGradingMode() : Promise.resolve("unavailable" as const),
+  ]);
+  const { data, error } = queue;
 
   if (error) {
     return (
@@ -175,9 +177,11 @@ function AttemptLink({
   badge: ReactNode;
 }) {
   const exam = attempt.exams;
+  // فتح التسليم ممكن يبدأ تصحيح المقالي، فالتجهيز المسبق متقفل.
   return (
     <Link
       href={`/admin/grading/${attempt.id}`}
+      prefetch={false}
       className="card card-hover flex items-center gap-3 px-4 py-3.5"
     >
       <div className="min-w-0 flex-1">
