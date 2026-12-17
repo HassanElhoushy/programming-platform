@@ -166,28 +166,15 @@ function mixScope(banks: BankRow[], chapterKind: string, locale: UiLocale): stri
  * الصفحة تفتح على "اللي محتاج شغل" لا على قائمة الفصول، لأن أكثر ما يحتاجه
  * من فتحها أن يبدأ لا أن يختار. ومن لم يبق عليه شيء لا يُقال له "خلّصت"
  * ويُترك: يُعرَض عليه أن يراجع، فالمراجعة هي ما جاء من أجله.
+ *
+ * طالب التجربة يشوف بنك الدرس الأول فقط: RLS هي اللي بتحدد الصفوف.
+ * لوحة الاشتراك تفضل تحت الصفحة، زي المحتوى.
  */
 export default async function BankPage() {
   const session = await requireStudent();
   const locale: UiLocale = session.profile.track === "en" ? "en" : "ar";
   const en = locale === "en";
-  if (session.profile.status === "pending") {
-    return (
-      <>
-        <PageHeader
-          title={en ? "Question bank" : "بنك الأسئلة"}
-          subtitle={en ? "Opens when the account is activated" : "بيفتح مع تفعيل الحساب"}
-        />
-        <SubscribePanel
-          mode="trial"
-          fullName={session.profile.full_name}
-          phone={session.profile.phone}
-          track={session.profile.track}
-          email={session.email}
-        />
-      </>
-    );
-  }
+  const pending = session.profile.status === "pending";
   const supabase = await createClient();
 
   /*
@@ -226,6 +213,17 @@ export default async function BankPage() {
               : "أول ما المدرّس يفتح لك بنك أسئلة هتلاقيه هنا."
           }
         />
+        {pending ? (
+          <div className="mt-8">
+            <SubscribePanel
+              mode="trial"
+              fullName={session.profile.full_name}
+              phone={session.profile.phone}
+              track={session.profile.track}
+              email={session.email}
+            />
+          </div>
+        ) : null}
       </>
     );
   }
@@ -550,6 +548,18 @@ export default async function BankPage() {
           ? "Your teacher can see your answers here, so they know what needs explaining again. The bank does not give a grade, and a wrong answer here is not counted against you."
           : "مدرّسك بيشوف إجاباتك هنا عشان يعرف إيه اللي محتاج يعيد شرحه. مفيش درجة بتتحسب من البنك، والغلط فيه مش محسوب عليك."}
       </p>
+
+      {pending ? (
+        <div className="mt-8">
+          <SubscribePanel
+            mode="trial"
+            fullName={session.profile.full_name}
+            phone={session.profile.phone}
+            track={session.profile.track}
+            email={session.email}
+          />
+        </div>
+      ) : null}
     </>
   );
 }
