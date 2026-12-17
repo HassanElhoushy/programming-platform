@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans_Arabic } from "next/font/google";
 
+import { NavigationProgress } from "@/components/navigation-progress";
+
 import "./globals.css";
 
 const arabic = IBM_Plex_Sans_Arabic({
@@ -24,7 +26,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ar" dir="rtl" className={`${arabic.variable} h-full`}>
-      <body className="min-h-full antialiased">{children}</body>
+      <body className="min-h-full antialiased">
+        <NavigationProgress />
+        {children}
+      </body>
     </html>
   );
 }

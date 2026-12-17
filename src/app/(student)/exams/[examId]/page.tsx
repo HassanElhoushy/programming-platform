@@ -35,16 +35,30 @@ export default async function ExamPage({ params }: PageProps<"/exams/[examId]">)
   const en = locale === "en";
   const supabase = await createClient();
 
-  // من غير صلاحية الصف ما يرجعش. طالب التجربة يشوف رسالة التفعيل
-  // عن طريق exam_visibility، من غير ما الامتحان نفسه يتقرأ.
-  const { data: exam } = await supabase
-    .from("exams")
-    .select(
-      "id, title, level, kind, duration_minutes, is_open, lessons(position, title, kind, chapters(position, kind))",
-    )
-    .eq("id", examId)
-    .is("archived_at", null)
-    .maybeSingle();
+  // الامتحان والمحاولة والأسئلة مستقلين. الصلاحية لسه من RLS،
+  // وصفحة البنك بتتحوّل قبل ما أي سؤال يترسم.
+  const [examRes, attemptRes, questionRes] = await Promise.all([
+    supabase
+      .from("exams")
+      .select(
+        "id, title, level, kind, duration_minutes, is_open, lessons(position, title, kind, chapters(position, kind))",
+      )
+      .eq("id", examId)
+      .is("archived_at", null)
+      .maybeSingle(),
+    supabase
+      .from("exam_attempts")
+      .select("id, status, started_at")
+      .eq("exam_id", examId)
+      .is("voided_at", null)
+      .maybeSingle(),
+    supabase
+      .from("questions")
+      .select("id, position, type, body, points, blank_count")
+      .eq("exam_id", examId)
+      .order("position"),
+  ]);
+  const exam = examRes.data;
 
   if (!exam) {
     const { data: visibility } = await supabase.rpc("exam_visibility", {
@@ -78,25 +92,13 @@ export default async function ExamPage({ params }: PageProps<"/exams/[examId]">)
 
   const crumb = lessonPath(lesson?.chapters?.position ?? 0, lesson?.position ?? 0, lesson?.kind, lesson?.chapters?.kind, locale);
   const noun = kindDefinite(exam.kind, locale);
-
-  const { data: attempt } = await supabase
-    .from("exam_attempts")
-    .select("id, status, started_at")
-    .eq("exam_id", examId)
-    .is("voided_at", null)
-    .maybeSingle();
+  const attempt = attemptRes.data;
 
   if (attempt && attempt.status !== "in_progress") {
     redirect(`/results/${attempt.id}`);
   }
 
-  const { data: questionRows } = await supabase
-    .from("questions")
-    .select("id, position, type, body, points, blank_count")
-    .eq("exam_id", examId)
-    .order("position");
-
-  const questions = questionRows ?? [];
+  const questions = questionRes.data ?? [];
   const totalPoints = questions.reduce((s, q) => s + Number(q.points), 0);
 
   /* ------------------------------------------------------------------ */

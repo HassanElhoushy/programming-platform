@@ -52,6 +52,10 @@ export function Nav({ items, label = "التنقل الرئيسي" }: { items: N
 
           return (
             <li key={item.href}>
+              {/*
+                prefetch الافتراضي. الصفحات dynamic، فنيكست يجهّز هيكل
+                loading بس. true كان هيجيب بيانات التبويب كله مقدمًا.
+              */}
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}

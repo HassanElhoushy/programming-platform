@@ -1,3 +1,5 @@
+import { cache } from "react";
+
 import { createClient } from "@/lib/supabase/server";
 
 export { schoolYearIsOpen } from "@/lib/school-year-open";
@@ -8,7 +10,7 @@ export interface SchoolYear {
   error: string | null;
 }
 
-export async function readSchoolYear(): Promise<SchoolYear> {
+export const readSchoolYear = cache(async function readSchoolYear(): Promise<SchoolYear> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("platform_settings")
@@ -18,4 +20,4 @@ export async function readSchoolYear(): Promise<SchoolYear> {
 
   if (error) return { endsOn: null, error: error.message };
   return { endsOn: data?.school_year_ends_on ?? null, error: null };
-}
+});

@@ -70,7 +70,7 @@ export async function hasOrphanSession(): Promise<boolean> {
 }
 
 /** يضمن أن المستخدم طالب مفعّل، وإلا حوّله للمكان المناسب. */
-export async function requireStudent(): Promise<SessionUser> {
+export const requireStudent = cache(async function requireStudent(): Promise<SessionUser> {
   const session = await getSessionUser();
 
   if (!session) redirect((await hasOrphanSession()) ? "/pending" : "/login");
@@ -85,13 +85,13 @@ export async function requireStudent(): Promise<SessionUser> {
 
   await recordPresence(session.profile);
   return session;
-}
+});
 
 /**
  * مدرّس أو مساعد شغّال. المساعد يصل للطلبة وللتصحيح.
  * باقي لوحة المدرّس ترفضه في requireAdmin.
  */
-export async function requireStaff(): Promise<SessionUser> {
+export const requireStaff = cache(async function requireStaff(): Promise<SessionUser> {
   const session = await getSessionUser();
 
   if (!session) redirect((await hasOrphanSession()) ? "/pending" : "/login");
@@ -102,11 +102,11 @@ export async function requireStaff(): Promise<SessionUser> {
 
   if (role === "assistant") await recordPresence(session.profile);
   return session;
-}
+});
 
 /** يضمن أن المستخدم هو المدرّس. المساعد يروح لقائمة الطلبة. */
-export async function requireAdmin(): Promise<SessionUser> {
+export const requireAdmin = cache(async function requireAdmin(): Promise<SessionUser> {
   const session = await requireStaff();
   if (session.profile.role !== "admin") redirect("/admin/students");
   return session;
-}
+});
