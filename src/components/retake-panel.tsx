@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, RotateCcw } from "lucide-react";
 
 import { retakeExamAction } from "@/app/actions/retake";
+import { beginNavigationProgress } from "@/components/navigation-progress";
 import { extraAttemptsLeftLabel, type UiLocale } from "@/lib/format";
 
 /**
@@ -38,6 +39,7 @@ export function RetakePanel({
         setError(result.error);
         return;
       }
+      beginNavigationProgress();
       router.push(`/exams/${examId}`);
       router.refresh();
     });

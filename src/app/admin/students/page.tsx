@@ -32,7 +32,7 @@ export default async function StudentsPage({
 }: PageProps<"/admin/students">) {
   const session = await requireStaff();
   const isAdmin = session.profile.role === "admin";
-  const schoolYear = isAdmin ? await readSchoolYear() : null;
+  const schoolYearPromise = isAdmin ? readSchoolYear() : Promise.resolve(null);
   const { filter } = await searchParams;
   const active = typeof filter === "string" ? filter : "all";
 
@@ -48,7 +48,7 @@ export default async function StudentsPage({
     query = query.eq("status", active);
   }
 
-  const [studentsRes, assistantsRes] = await Promise.all([
+  const [studentsRes, assistantsRes, schoolYear] = await Promise.all([
     query,
     isAdmin
       ? supabase
@@ -57,6 +57,7 @@ export default async function StudentsPage({
           .eq("role", "assistant")
           .order("full_name")
       : Promise.resolve({ data: [], error: null }),
+    schoolYearPromise,
   ]);
 
   if (studentsRes.error || assistantsRes.error) {

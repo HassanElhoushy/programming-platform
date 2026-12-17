@@ -53,6 +53,7 @@ export default async function StudentDetailPage({
   const isAdmin = session.profile.role === "admin";
   const { studentId } = await params;
   const supabase = await createClient();
+  const schoolYearPromise = readSchoolYear();
 
   const { data: student, error: studentError } = await supabase
     .from("profiles")
@@ -75,16 +76,20 @@ export default async function StudentDetailPage({
   const track = student.track as ContentTrack;
   const badge = STATUS_BADGE[status];
   const lastSeen = student.last_seen_at;
-  const schoolYear = await readSchoolYear();
 
   if (!isAdmin) {
-    const { data: attemptRows, error: attemptsError } = await supabase
-      .from("exam_attempts")
-      .select(
-        "id, status, started_at, submitted_at, time_spent_seconds, exceeded_duration, auto_score, manual_score, total_points, voided_at, exams(title, lessons(position, kind, chapters(position, kind)))",
-      )
-      .eq("student_id", studentId)
-      .order("started_at", { ascending: false });
+    const [schoolYear, attemptsRes] = await Promise.all([
+      schoolYearPromise,
+      supabase
+        .from("exam_attempts")
+        .select(
+          "id, status, started_at, submitted_at, time_spent_seconds, exceeded_duration, auto_score, manual_score, total_points, voided_at, exams(title, lessons(position, kind, chapters(position, kind)))",
+        )
+        .eq("student_id", studentId)
+        .order("started_at", { ascending: false }),
+    ]);
+    const attemptRows = attemptsRes.data;
+    const attemptsError = attemptsRes.error;
 
     return (
       <>
@@ -120,8 +125,9 @@ export default async function StudentDetailPage({
     );
   }
 
-  const [chaptersRes, filesRes, examsRes, permsRes, eventsRes, attemptsRes] =
+  const [schoolYear, chaptersRes, filesRes, examsRes, permsRes, eventsRes, attemptsRes] =
     await Promise.all([
+      schoolYearPromise,
       supabase
         .from("chapters")
         .select("id, title, position, kind, track, lessons(id, title, position, kind)")
@@ -515,6 +521,7 @@ function ExamAttempts({
                   {attempt.status !== "in_progress" && !attempt.voided_at ? (
                     <Link
                       href={`/admin/grading/${attempt.id}`}
+                      prefetch={false}
                       className="btn btn-secondary text-xs"
                     >
                       افتح التسليم

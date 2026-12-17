@@ -1,11 +1,12 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { cache } from "react";
 
 /**
  * عميل السيرفر لمكوّنات الخادم وServer Actions وRoute Handlers.
  * يعمل بجلسة المستخدم نفسه، فتنطبق عليه سياسات RLS كاملةً.
  */
-export async function createClient() {
+export const createClient = cache(async function createClient() {
   const cookieStore = await cookies();
 
   return createServerClient(
@@ -33,4 +34,4 @@ export async function createClient() {
       },
     },
   );
-}
+});

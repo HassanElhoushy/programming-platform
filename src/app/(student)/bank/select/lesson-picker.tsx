@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { beginNavigationProgress } from "@/components/navigation-progress";
 import type { UiLocale } from "@/lib/format";
 
 export interface PickerLesson {
@@ -99,6 +100,7 @@ export function LessonPicker({
 
     const params = new URLSearchParams({ lessons: [...picked].join(",") });
     if (review) params.set("mode", "review");
+    beginNavigationProgress();
     router.push(`/bank/practice?${params.toString()}`);
   }
 

@@ -2,13 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { LogoWordmark } from "@/components/logo";
-import {
-  landingFacts,
-  landingStatsClient,
-  loadLandingFacts,
-  type LandingFact,
-} from "@/lib/landing-stats";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { readCachedLandingFacts } from "@/lib/landing-cache";
+import { landingFacts, type LandingFact } from "@/lib/landing-stats";
 
 import { LandingField } from "./landing-field";
 import { OfferGrid } from "./landing-offer";
@@ -24,7 +19,7 @@ async function readLandingFacts(): Promise<LandingFact[]> {
     return landingFacts(null);
   }
   try {
-    return await loadLandingFacts(landingStatsClient(createAdminClient()));
+    return await readCachedLandingFacts();
   } catch {
     return landingFacts(null);
   }
