@@ -34,8 +34,32 @@ const STEPS = [
   "ابعت صورة الإيصال على واتساب. التفعيل بعد تأكيد الدفع، وغالباً في نفس اليوم.",
 ];
 
-export async function Landing() {
+/** صفحة الزائر عربية. النص الإنجليزي هنا عشان النبذة تفضل مطابقة لو اتعرضت بالإنجليزي. */
+const INSTRUCTOR = {
+  ar: {
+    heading: "نبذة عنّي",
+    name: "حسن الحوشي",
+    bio: `أنا حسن الحوشي، خريج Computer Science ومدرب سابق في Udacity. أسّست ${brand.ar.short} لطلبة البكالوريا المصرية في المسارين العربي واللغات. الشرح والتدريبات والامتحانات من إعدادي، وعلى المنصة تذاكر وتحل وتتابع نتيجتك.`,
+    photoAlt: "حسن الحوشي",
+    linkedin: "لينكدإن",
+    youtube: "يوتيوب",
+    badge: "مهندس برمجيات • مدرب معتمد",
+  },
+  en: {
+    heading: "About Me",
+    name: "Hassan Elhoushy",
+    bio: `I'm Hassan Elhoushy, a Computer Science graduate and former Udacity trainer. I founded ${brand.en.short} for Egyptian 2nd-secondary Baccalaureate students in both the Arabic and Languages tracks. I prepared the explanations, trainings, and exams myself, and on the platform you study, practice, and track your results.`,
+    photoAlt: "Hassan Elhoushy",
+    linkedin: "LinkedIn",
+    youtube: "YouTube",
+    badge: "Software engineer • Certified trainer",
+  },
+} as const;
+
+export async function Landing({ locale = "ar" }: { locale?: "ar" | "en" }) {
   const facts = await readLandingFacts();
+  const instructor = INSTRUCTOR[locale];
+  const en = locale === "en";
   return (
     <div className="relative min-h-dvh overflow-x-clip">
       <LandingField tone="light" />
@@ -98,17 +122,13 @@ export async function Landing() {
       </div>
 
       <main className="relative z-10 mx-auto w-full max-w-5xl px-5">
-        <section id="teacher" className="py-20">
-          <h2 className="text-3xl font-bold text-slate-900">أنا مين؟</h2>
+        <section id="teacher" className="py-20" lang={en ? "en" : "ar"} dir={en ? "ltr" : "rtl"}>
+          <h2 className="text-3xl font-bold text-slate-900">{instructor.heading}</h2>
           <div className="mt-10 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm transition-all duration-200 hover:border-slate-300 hover:shadow-md md:p-8">
             <Reveal className="grid items-center gap-8 md:grid-cols-12">
               <div className="text-center md:col-span-7 md:text-start">
-                <p className="text-3xl font-bold tracking-tight text-slate-900">حسن الحوشي</p>
-                <p className="mt-4 text-sm leading-relaxed text-slate-600 sm:text-base">
-                  خريج Computer Science ومدرب سابق في Udacity، أسّس {brand.ar.short} لطلبة
-                  البكالوريا المصرية في المسارين العربي واللغات. الشرح والتدريبات والامتحانات
-                  من إعداده، وعلى المنصة تذاكر وتحل وتتابع نتيجتك.
-                </p>
+                <p className="text-3xl font-bold tracking-tight text-slate-900">{instructor.name}</p>
+                <p className="mt-4 text-sm leading-relaxed text-slate-600 sm:text-base">{instructor.bio}</p>
                 <div className="mt-6 flex flex-row flex-wrap justify-center gap-3 md:justify-start">
                   <a
                     href="https://www.linkedin.com/in/hassanelhoushy/"
@@ -122,7 +142,7 @@ export async function Landing() {
                         d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.23 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.46c.98 0 1.77-.77 1.77-1.73V1.73C24 .77 23.21 0 22.23 0z"
                       />
                     </svg>
-                    لينكدإن
+                    {instructor.linkedin}
                   </a>
                   <a
                     href={YOUTUBE_CHANNEL}
@@ -136,7 +156,7 @@ export async function Landing() {
                         d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.6 31.6 0 0 0 0 12a31.6 31.6 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.6 31.6 0 0 0 24 12a31.6 31.6 0 0 0-.5-5.8zM9.75 15.57V8.43L15.84 12l-6.09 3.57z"
                       />
                     </svg>
-                    يوتيوب
+                    {instructor.youtube}
                   </a>
                 </div>
               </div>
@@ -144,14 +164,14 @@ export async function Landing() {
                 <div className="relative h-64 w-64 overflow-hidden rounded-full bg-slate-100 md:h-72 md:w-72">
                   <Image
                     src="/hassan.png"
-                    alt="حسن الحوشي"
+                    alt={instructor.photoAlt}
                     fill
                     sizes="(min-width: 768px) 288px, 256px"
                     className="object-cover object-top"
                   />
                 </div>
                 <span className="absolute bottom-4 right-2 z-10 whitespace-nowrap rounded-full border border-slate-200/80 bg-white px-4 py-2 text-xs font-medium text-slate-800 shadow-md md:right-0 md:translate-x-1/2">
-                  مهندس برمجيات • مدرب معتمد
+                  {instructor.badge}
                 </span>
               </div>
             </Reveal>
