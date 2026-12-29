@@ -110,7 +110,7 @@ function FeatureList({ items }: { items: Feature[] }) {
 
 export function OfferGrid() {
   return (
-    <section id="packages" className="py-20">
+    <section id="packages" className="scroll-mt-20 py-20">
       <h2 className="font-display text-3xl text-ink sm:text-4xl">الباقات</h2>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-2 sm:text-base">
         الدرس الأول مفتوح بالكامل بعد التسجيل: فيديوه وملفاته وتدريبه وامتحانه وبنك أسئلته.

@@ -5,6 +5,7 @@ import { LogOut } from "lucide-react";
 import { signOutAction } from "@/app/actions/auth";
 import { LogoWordmark } from "@/components/logo";
 import { Nav, type NavItem } from "@/components/nav";
+import { StickyHeader } from "@/components/sticky-header";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { brand } from "@/lib/brand";
 
@@ -30,7 +31,7 @@ export function AppShell({
 }) {
   return (
     <div className="relative z-10 flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-10 border-b-[0.5px] border-line bg-page/95 backdrop-blur-sm">
+      <StickyHeader>
         <div className="mx-auto w-full max-w-5xl px-4">
           <div className="flex h-14 items-center justify-between gap-4">
             <Link href={homeHref} className="shrink-0" title={wordmarkTitle}>
@@ -59,7 +60,7 @@ export function AppShell({
             <Nav items={items} label={navLabel} />
           </div>
         </div>
-      </header>
+      </StickyHeader>
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:py-8">
         {children}

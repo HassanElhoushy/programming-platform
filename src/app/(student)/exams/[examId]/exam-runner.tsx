@@ -257,7 +257,7 @@ export function ExamRunner({
 
   return (
     <>
-      <div className="sticky top-[3.9rem] z-10 -mx-4 mb-5 border-b-[0.5px] border-line bg-page/95 px-4 py-2.5 backdrop-blur-sm">
+      <div className="sticky top-[var(--app-header-h,6.25rem)] z-10 -mx-4 mb-5 border-b-[0.5px] border-line bg-page px-4 py-2.5">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
           <div className="flex items-center gap-2">
             <Timer className="size-4 text-ink-3" strokeWidth={1.5} />
