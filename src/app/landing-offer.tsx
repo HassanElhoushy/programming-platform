@@ -18,7 +18,6 @@ import {
   YOUTUBE_CHANNEL,
   whatsappHref,
 } from "./offer-config";
-import { Reveal } from "./landing-reveal";
 
 /**
  * العرض باقتان.
@@ -120,60 +119,56 @@ export function OfferGrid() {
       </p>
 
       <div className="mt-10 grid grid-cols-1 items-start gap-4 md:grid-cols-2">
-        <Reveal>
-          <article className="card flex flex-col p-6 md:p-8">
-            <p className="text-sm font-medium text-ink-2">الباقة الأساسية</p>
-            <p className="mt-3 flex flex-wrap items-baseline gap-x-2">
-              <span className="tnum text-4xl font-semibold tracking-tight text-ink">
-                {BASIC_PRICE_EGP}
-              </span>
-              <span className="text-base text-ink-2">جنيه</span>
+        <article className="card flex flex-col p-6 md:p-8">
+          <p className="text-sm font-medium text-ink-2">الباقة الأساسية</p>
+          <p className="mt-3 flex flex-wrap items-baseline gap-x-2">
+            <span className="tnum text-4xl font-semibold tracking-tight text-ink">
+              {BASIC_PRICE_EGP}
+            </span>
+            <span className="text-base text-ink-2">جنيه</span>
+          </p>
+          <p className="mt-1 text-sm leading-relaxed text-ink-2">
+            دفعة واحدة، سارية لحد آخر امتحان في السنة الدراسية دي.
+          </p>
+          <p className="mt-5 text-sm leading-relaxed text-ink-2">
+            وصول كامل لمسارك، عربي أو لغات. الشرح والتدريب والامتحان من إعداد المدرّس،
+            والنتيجة والتقدّم من حسابك.
+          </p>
+          <FeatureList items={BASIC_FEATURES} />
+          <div className="pt-6">
+            <p className="text-sm leading-relaxed text-ink-2">
+              الدرس الأول مفتوح بالكامل بعد التسجيل، قبل أي دفع.
             </p>
-            <p className="mt-1 text-sm leading-relaxed text-ink-2">
-              دفعة واحدة، سارية لحد آخر امتحان في السنة الدراسية دي.
-            </p>
-            <p className="mt-5 text-sm leading-relaxed text-ink-2">
-              وصول كامل لمسارك، عربي أو لغات. الشرح والتدريب والامتحان من إعداد المدرّس،
-              والنتيجة والتقدّم من حسابك.
-            </p>
-            <FeatureList items={BASIC_FEATURES} />
-            <div className="pt-6">
-              <p className="text-sm leading-relaxed text-ink-2">
-                الدرس الأول مفتوح بالكامل بعد التسجيل، قبل أي دفع.
-              </p>
-              <Link href="/signup" className="btn btn-primary mt-4 w-full">
-                ابدأ بالدرس المجاني
-              </Link>
-            </div>
-          </article>
-        </Reveal>
+            <Link href="/signup" className="btn btn-primary mt-4 w-full">
+              ابدأ بالدرس المجاني
+            </Link>
+          </div>
+        </article>
 
-        <Reveal delay={70}>
-          <article className="card flex flex-col p-6 md:p-8">
-            <p className="text-sm font-medium text-ink-2">الباقة المميزة</p>
-            <p className="mt-3 text-4xl font-semibold tracking-tight text-ink">شهرياً</p>
-            <p className="mt-1 text-sm leading-relaxed text-ink-2">
-              كل محتوى الأساسية، وزيادة حصة لايف كل أسبوع ومتابعة شخصية على واتساب.
-            </p>
-            <FeatureList items={PREMIUM_FEATURES} />
-            <div className="pt-6">
-              <div className="border-t-[0.5px] border-line pt-5">
-                <p className="text-sm leading-relaxed text-ink-2">
-                  الحجز مقفول حالياً، سجّل اهتمامك وهنبلغك أول ما يفتح
-                </p>
-                <a
-                  href={whatsappHref(PREMIUM_INTEREST_TEXT)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="btn btn-secondary mt-4 w-full"
-                >
-                  <MessageCircle className="size-4" strokeWidth={1.5} />
-                  سجّل اهتمامك على واتساب
-                </a>
-              </div>
+        <article className="card flex flex-col p-6 md:p-8">
+          <p className="text-sm font-medium text-ink-2">الباقة المميزة</p>
+          <p className="mt-3 text-4xl font-semibold tracking-tight text-ink">شهرياً</p>
+          <p className="mt-1 text-sm leading-relaxed text-ink-2">
+            كل محتوى الأساسية، وزيادة حصة لايف كل أسبوع ومتابعة شخصية على واتساب.
+          </p>
+          <FeatureList items={PREMIUM_FEATURES} />
+          <div className="pt-6">
+            <div className="border-t-[0.5px] border-line pt-5">
+              <p className="text-sm leading-relaxed text-ink-2">
+                الحجز مقفول حالياً، سجّل اهتمامك وهنبلغك أول ما يفتح
+              </p>
+              <a
+                href={whatsappHref(PREMIUM_INTEREST_TEXT)}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-secondary mt-4 w-full"
+              >
+                <MessageCircle className="size-4" strokeWidth={1.5} />
+                سجّل اهتمامك على واتساب
+              </a>
             </div>
-          </article>
-        </Reveal>
+          </div>
+        </article>
       </div>
     </section>
   );
