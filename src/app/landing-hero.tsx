@@ -11,7 +11,7 @@ const COPY = {
     tag: "الصف الثاني الثانوي · البكالوريا المصرية",
     title: "البرمجة والذكاء الاصطناعي",
     withName: "مع حسن الحوشي",
-    leadStart: "افهم الدرس، حِلّ عليه، وادخل الامتحان",
+    leadStart: "افهم المادة، حِلّ عليها، وادخل الامتحان",
     leadEnd: "وإنت جاهز.",
     tracks: "للمسارين العربي واللغات",
     start: "ابدأ بالدرس المجاني",
@@ -24,7 +24,7 @@ const COPY = {
     tag: "2nd Secondary · Egyptian Baccalaureate",
     title: "Programming & AI",
     withName: "with Hassan Elhoushy",
-    leadStart: "Understand the lesson, practice it, and walk into the exam",
+    leadStart: "Understand the subject, practice it, and walk into the exam",
     leadEnd: "ready.",
     tracks: "For the Arabic and Languages tracks",
     start: "Start with the free lesson",
@@ -64,7 +64,7 @@ export function LandingHero({
       <section className="relative overflow-x-clip bg-page">
         <div className="relative mx-auto grid w-full max-w-6xl items-end gap-6 px-4 pb-8 pt-2 sm:px-6 lg:grid-cols-2 lg:items-stretch lg:gap-8 lg:pb-0 lg:pt-6">
           <div className="relative z-10 order-1 flex flex-col pb-2 lg:order-1 lg:justify-between lg:pb-8 lg:pt-3">
-            <div>
+            <div className="pt-2 sm:pt-6 lg:pt-7">
               <p className="text-sm font-semibold text-ink-2 sm:text-base">{copy.tag}</p>
               <h1 className="font-display mt-3 text-[2.55rem] leading-[1.12] text-ink sm:text-[3.15rem] lg:text-[4.15rem] lg:leading-[1.08]">
                 {copy.title}
@@ -89,9 +89,16 @@ export function LandingHero({
               </div>
             </div>
 
-            <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4 lg:mt-10">
-              {facts.map((fact) => (
-                <div key={fact.label}>
+            <dl className="mt-6 grid grid-cols-2 border-t-[0.5px] border-line sm:mt-2 sm:grid-cols-4 lg:mt-10">
+              {facts.map((fact, i) => (
+                <div
+                  key={fact.label}
+                  className={
+                    i === facts.length - 1
+                      ? "px-3 py-4 sm:px-4 sm:py-5"
+                      : "border-e-[0.5px] border-line px-3 py-4 max-sm:even:border-e-0 max-sm:[&:nth-child(-n+2)]:border-b-[0.5px] max-sm:[&:nth-child(-n+2)]:border-line sm:px-4 sm:py-5"
+                  }
+                >
                   <dd className="tnum text-2xl font-semibold text-ink sm:text-3xl">{fact.value}</dd>
                   <dt className="mt-1 text-xs text-ink-2 sm:text-sm">{fact.label}</dt>
                 </div>
@@ -113,7 +120,7 @@ export function LandingHero({
               sizes="(min-width: 1024px) 460px, (min-width: 640px) 380px, 320px"
               className="absolute bottom-0 left-[43%] z-[2] h-[93%] w-auto max-w-none -translate-x-1/2 object-contain object-bottom sm:left-[42.5%] lg:left-[42%] lg:h-[94%]"
             />
-            <span className="hero-chip left-[2%] top-[18%] -rotate-6 max-sm:px-2 max-sm:text-sm">{`{ }`}</span>
+            <span className="hero-chip left-[9%] top-[18%] -rotate-6 max-sm:px-2 max-sm:text-sm sm:left-[10%] lg:left-[11%]">{`{ }`}</span>
             <span className="hero-chip right-[3%] top-[36%] rotate-6 max-sm:px-2 max-sm:text-sm">&lt;/&gt;</span>
             <span className="hero-chip right-[5%] bottom-[18%] -rotate-3 text-brand max-sm:px-2 max-sm:text-sm">
               if
