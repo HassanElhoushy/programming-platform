@@ -85,23 +85,23 @@ export function LandingHero({
           </dl>
         </div>
 
-        <div className="relative order-2 mx-auto h-[280px] w-full max-w-[340px] sm:h-[340px] sm:max-w-[400px] lg:order-2 lg:h-[560px] lg:max-w-none">
+        <div className="relative order-2 mx-auto h-[390px] w-full max-w-[380px] overflow-visible sm:h-[470px] sm:max-w-[460px] lg:h-[640px] lg:max-w-none">
           <div
             aria-hidden
-            className="absolute bottom-0 left-1/2 h-[92%] w-[78%] -translate-x-1/2 rounded-t-full bg-brand"
+            className="absolute bottom-0 left-1/2 h-full w-[78%] -translate-x-1/2 rounded-t-full bg-brand sm:w-[76%] lg:w-[74%]"
           />
           <Image
             src="/brand/hassan-cutout.webp"
             alt={copy.photoAlt}
             width={900}
-            height={1338}
+            height={1320}
             priority
-            sizes="(min-width: 1024px) 420px, (min-width: 640px) 320px, 260px"
-            className="absolute bottom-0 left-1/2 z-[2] h-[96%] w-auto max-w-none -translate-x-1/2 object-contain object-bottom"
+            sizes="(min-width: 1024px) 460px, (min-width: 640px) 380px, 320px"
+            className="absolute bottom-0 left-[43%] z-[2] h-[93%] w-auto max-w-none -translate-x-1/2 object-contain object-bottom sm:left-[42.5%] lg:left-[42%] lg:h-[94%]"
           />
-          <span className="hero-chip start-[4%] top-[18%] -rotate-6 max-sm:text-sm">{`{ }`}</span>
-          <span className="hero-chip end-[2%] top-[34%] rotate-6 max-sm:text-sm">&lt;/&gt;</span>
-          <span className="hero-chip end-[8%] bottom-[18%] -rotate-3 text-brand max-sm:text-sm">
+          <span className="hero-chip left-[2%] top-[18%] -rotate-6 max-sm:px-2 max-sm:text-sm">{`{ }`}</span>
+          <span className="hero-chip right-[3%] top-[36%] rotate-6 max-sm:px-2 max-sm:text-sm">&lt;/&gt;</span>
+          <span className="hero-chip right-[5%] bottom-[18%] -rotate-3 text-brand max-sm:px-2 max-sm:text-sm">
             if
           </span>
         </div>
