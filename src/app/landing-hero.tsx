@@ -10,7 +10,8 @@ const COPY = {
     tag: "الصف الثاني الثانوي · البكالوريا المصرية",
     title: "البرمجة والذكاء الاصطناعي",
     withName: "مع حسن الحوشي",
-    body: "شرح وتدريب وامتحان، للمسارين العربي واللغات.",
+    lead: "افهم الدرس، حِلّ عليه، وادخل الامتحان وإنت جاهز.",
+    tracks: "للمسارين العربي واللغات",
     start: "ابدأ بالدرس المجاني",
     account: "عندي حساب",
     login: "تسجيل الدخول",
@@ -21,7 +22,8 @@ const COPY = {
     tag: "2nd Secondary · Egyptian Baccalaureate",
     title: "Programming & AI",
     withName: "with Hassan Elhoushy",
-    body: "Explanation, practice, and exams for the Arabic and Languages tracks.",
+    lead: "Understand the lesson, practice it, and walk into the exam ready.",
+    tracks: "For the Arabic and Languages tracks",
     start: "Start with the free lesson",
     account: "I have an account",
     login: "Log in",
@@ -54,28 +56,31 @@ export function LandingHero({
         </div>
       </header>
 
-      <div className="relative mx-auto grid w-full max-w-6xl items-end gap-6 px-4 pb-8 pt-2 sm:px-6 lg:grid-cols-2 lg:gap-8 lg:pb-0 lg:pt-6">
-        <div className="relative z-10 order-1 pb-2 lg:order-1 lg:pb-16">
-          <p className="text-sm font-semibold text-ink-2 sm:text-base">{copy.tag}</p>
-          <h1 className="font-display mt-3 text-[2.35rem] leading-[1.12] text-ink sm:text-5xl lg:text-6xl">
-            {copy.title}
-          </h1>
-          <p className="font-display mt-2 text-[2rem] leading-[1.15] text-brand sm:text-4xl lg:text-5xl">
-            {copy.withName}
-          </p>
-          <p className="mt-4 max-w-xl text-pretty text-base leading-relaxed text-ink-2 sm:text-lg">
-            {copy.body}
-          </p>
-          <div className="mt-6 flex flex-wrap gap-2">
-            <Link href="/signup" className="btn btn-primary px-5 py-2.5 text-base">
-              {copy.start}
-            </Link>
-            <Link href="/login" className="btn btn-secondary px-5 py-2.5 text-base">
-              {copy.account}
-            </Link>
+      <div className="relative mx-auto grid w-full max-w-6xl items-end gap-6 px-4 pb-8 pt-2 sm:px-6 lg:grid-cols-2 lg:items-stretch lg:gap-8 lg:pb-0 lg:pt-6">
+        <div className="relative z-10 order-1 flex flex-col pb-2 lg:order-1 lg:justify-between lg:pb-8 lg:pt-3">
+          <div>
+            <p className="text-sm font-semibold text-ink-2 sm:text-base">{copy.tag}</p>
+            <h1 className="font-display mt-3 text-[2.55rem] leading-[1.12] text-ink sm:text-[3.15rem] lg:text-[4.15rem] lg:leading-[1.08]">
+              {copy.title}
+            </h1>
+            <p className="font-display mt-2 text-[2.05rem] leading-[1.15] text-brand sm:text-[2.6rem] lg:text-[3.25rem]">
+              {copy.withName}
+            </p>
+            <p className="mt-5 max-w-xl text-pretty text-xl font-semibold leading-snug text-ink sm:text-2xl lg:text-[1.7rem]">
+              {copy.lead}
+            </p>
+            <p className="mt-2 text-sm text-ink-2 sm:text-base">{copy.tracks}</p>
+            <div className="mt-6 flex flex-wrap gap-2">
+              <Link href="/signup" className="btn btn-primary px-5 py-2.5 text-base">
+                {copy.start}
+              </Link>
+              <Link href="/login" className="btn btn-secondary px-5 py-2.5 text-base">
+                {copy.account}
+              </Link>
+            </div>
           </div>
 
-          <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
+          <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4 lg:mt-10">
             {facts.map((fact) => (
               <div key={fact.label}>
                 <dd className="tnum text-2xl font-semibold text-ink sm:text-3xl">{fact.value}</dd>

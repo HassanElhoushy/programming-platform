@@ -1,7 +1,5 @@
 import { AppShell } from "@/components/app-shell";
-import { MotionBackdrop } from "@/components/motion-backdrop";
 import { requireStaff } from "@/lib/auth";
-import { motionBackgroundEnabled } from "@/lib/motion-background";
 
 const NAV = [
   { href: "/admin", label: "نظرة عامة" },
@@ -25,11 +23,9 @@ const ASSISTANT_NAV = [
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const session = await requireStaff();
   const isAdmin = session.profile.role === "admin";
-  const motion = await motionBackgroundEnabled();
 
   return (
-    <div className="relative min-h-dvh">
-      <MotionBackdrop enabled={motion} />
+    <div className="relative min-h-dvh bg-page">
       <AppShell
         items={isAdmin ? NAV : ASSISTANT_NAV}
         userName={session.profile.full_name}

@@ -53,19 +53,3 @@ export async function setSchoolYearEndAction(value: string): Promise<ActionResul
   revalidatePath("/dashboard");
   return { ok: true };
 }
-
-/** يفتح الخلفية المتحركة أو يقفلها عند المدرّس والطلبة مع بعض. */
-export async function setMotionBackgroundAction(enabled: boolean): Promise<ActionResult> {
-  await requireAdmin();
-  const supabase = await createClient();
-
-  const { error } = await supabase
-    .from("platform_settings")
-    .update({ motion_background: enabled })
-    .eq("id", true);
-
-  if (error) return { error: GENERIC };
-
-  revalidatePath("/", "layout");
-  return { ok: true };
-}

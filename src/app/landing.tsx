@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 
 import { LogoWordmark } from "@/components/logo";
@@ -40,20 +39,26 @@ const INSTRUCTOR = {
   ar: {
     heading: "نبذة عنّي",
     name: "حسن الحوشي",
-    bio: `أنا حسن الحوشي، خريج Computer Science ومدرب سابق في Udacity. أسّست ${brand.ar.short} لطلبة البكالوريا المصرية في المسارين العربي واللغات. الشرح والتدريبات والامتحانات من إعدادي، وعلى المنصة تذاكر وتحل وتتابع نتيجتك.`,
-    photoAlt: "حسن الحوشي",
+    bio: `أنا حسن الحوشي، خريج Computer Science. أسّست ${brand.ar.short} لطلبة البكالوريا المصرية، وعلى المنصة تذاكر وتحل وتتابع نتيجتك.`,
     linkedin: "لينكدإن",
     youtube: "يوتيوب",
-    badge: "مهندس برمجيات • مدرب معتمد",
+    facts: [
+      { title: "مدرب سابق في Udacity" },
+      { title: "معتمد من AWS", detail: "AI Practitioner و Cloud Practitioner" },
+      { title: "المسارين العربي واللغات", detail: "الشرح والتدريبات والامتحانات من إعدادي" },
+    ],
   },
   en: {
     heading: "About Me",
     name: "Hassan Elhoushy",
-    bio: `I'm Hassan Elhoushy, a Computer Science graduate and former Udacity trainer. I founded ${brand.en.short} for Egyptian 2nd-secondary Baccalaureate students in both the Arabic and Languages tracks. I prepared the explanations, trainings, and exams myself, and on the platform you study, practice, and track your results.`,
-    photoAlt: "Hassan Elhoushy",
+    bio: `I'm Hassan Elhoushy, a Computer Science graduate. I founded ${brand.en.short} for Egyptian 2nd-secondary Baccalaureate students, and on the platform you study, practice, and track your results.`,
     linkedin: "LinkedIn",
     youtube: "YouTube",
-    badge: "Software engineer • Certified trainer",
+    facts: [
+      { title: "Former Udacity trainer" },
+      { title: "AWS certified", detail: "AI Practitioner and Cloud Practitioner" },
+      { title: "Arabic and Languages tracks", detail: "I prepared the explanations, practice sets, and exams" },
+    ],
   },
 } as const;
 
@@ -68,57 +73,51 @@ export async function Landing({ locale = "ar" }: { locale?: "ar" | "en" }) {
       <main className="relative z-10 mx-auto w-full max-w-5xl px-5">
         <section id="teacher" className="py-20" lang={en ? "en" : "ar"} dir={en ? "ltr" : "rtl"}>
           <h2 className="font-display text-3xl text-ink sm:text-4xl">{instructor.heading}</h2>
-          <div className="card mt-10 p-6 md:p-8">
-            <Reveal className="grid items-center gap-8 md:grid-cols-12">
-              <div className="text-center md:col-span-7 md:text-start">
-                <p className="text-3xl font-semibold tracking-tight text-ink">{instructor.name}</p>
-                <p className="mt-4 text-sm leading-relaxed text-ink-2 sm:text-base">{instructor.bio}</p>
-                <div className="mt-6 flex flex-row flex-wrap justify-center gap-3 md:justify-start">
-                  <a
-                    href="https://www.linkedin.com/in/hassanelhoushy/"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="btn btn-secondary"
-                  >
-                    <svg viewBox="0 0 24 24" aria-hidden className="size-4">
-                      <path
-                        fill="currentColor"
-                        d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.23 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.46c.98 0 1.77-.77 1.77-1.73V1.73C24 .77 23.21 0 22.23 0z"
-                      />
-                    </svg>
-                    {instructor.linkedin}
-                  </a>
-                  <a
-                    href={YOUTUBE_CHANNEL}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="btn btn-secondary"
-                  >
-                    <svg viewBox="0 0 24 24" aria-hidden className="size-4">
-                      <path
-                        fill="currentColor"
-                        d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.6 31.6 0 0 0 0 12a31.6 31.6 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.6 31.6 0 0 0 24 12a31.6 31.6 0 0 0-.5-5.8zM9.75 15.57V8.43L15.84 12l-6.09 3.57z"
-                      />
-                    </svg>
-                    {instructor.youtube}
-                  </a>
-                </div>
+          <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-12">
+            <div>
+              <p className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{instructor.name}</p>
+              <p className="mt-4 text-lg leading-relaxed text-ink sm:text-xl">{instructor.bio}</p>
+              <div className="mt-6 flex flex-row flex-wrap gap-3">
+                <a
+                  href="https://www.linkedin.com/in/hassanelhoushy/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn btn-secondary"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden className="size-4">
+                    <path
+                      fill="currentColor"
+                      d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.23 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.46c.98 0 1.77-.77 1.77-1.73V1.73C24 .77 23.21 0 22.23 0z"
+                    />
+                  </svg>
+                  {instructor.linkedin}
+                </a>
+                <a
+                  href={YOUTUBE_CHANNEL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn btn-secondary"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden className="size-4">
+                    <path
+                      fill="currentColor"
+                      d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.6 31.6 0 0 0 0 12a31.6 31.6 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.6 31.6 0 0 0 24 12a31.6 31.6 0 0 0-.5-5.8zM9.75 15.57V8.43L15.84 12l-6.09 3.57z"
+                    />
+                  </svg>
+                  {instructor.youtube}
+                </a>
               </div>
-              <div className="relative mx-auto w-fit max-md:order-first md:col-span-5">
-                <div className="relative h-64 w-64 overflow-hidden rounded-full bg-page md:h-72 md:w-72">
-                  <Image
-                    src="/hassan.png"
-                    alt={instructor.photoAlt}
-                    fill
-                    sizes="(min-width: 768px) 288px, 256px"
-                    className="object-cover object-top"
-                  />
-                </div>
-                <span className="absolute bottom-4 end-2 z-10 whitespace-nowrap rounded-full border-[0.5px] border-line bg-surface px-4 py-2 text-xs font-medium text-ink md:end-0 md:translate-x-1/2">
-                  {instructor.badge}
-                </span>
-              </div>
-            </Reveal>
+            </div>
+            <ul className="grid gap-3">
+              {instructor.facts.map((fact) => (
+                <li key={fact.title} className="card px-4 py-3.5">
+                  <p className="text-base font-semibold text-ink">{fact.title}</p>
+                  {"detail" in fact && fact.detail ? (
+                    <p className="mt-1 text-sm leading-relaxed text-ink-2">{fact.detail}</p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 

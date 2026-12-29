@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import { LandingField } from "@/app/landing-field";
 import { AuthShell } from "@/components/auth-shell";
 
 import { ForgotPasswordForm } from "./forgot-password-form";
@@ -14,8 +13,7 @@ export default async function ForgotPasswordPage({
   const linkExpired = params.error === "link";
 
   return (
-    <div className="relative min-h-dvh">
-      <LandingField tone="light" />
+    <div className="relative min-h-dvh bg-page">
       <AuthShell
         title="نسيت كلمة السر"
         quietTitle
