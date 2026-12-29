@@ -27,12 +27,12 @@ const STEPS = {
   ar: [
     "اعمل حساب، واختار مسار عربي أو لغات. الدرس الأول مفتوح بالكامل: فيديوه وملفاته وتدريبه وامتحانه وبنك أسئلته.",
     "حوّل عن طريق إنستاباي أو فودافون كاش، وابعت صورة الإيصال على واتساب.",
-    "بعد تأكيد الدفع، المنصة كاملة هتتفتحلك مباشرةً: شرح وتدريبات وامتحانات وبنك أسئلة. وغالبًا في نفس اليوم.",
+    "بعد تأكيد الدفع، المنصة كاملة هتتفتحلك مباشرةً: شرح وتدريبات وامتحانات وبنك أسئلة.",
   ],
   en: [
     "Create an account and choose the Arabic or Languages track. The first lesson is fully open: its video, files, practice, exam, and question bank.",
     "Transfer via InstaPay or Vodafone Cash, and send a photo of the receipt on WhatsApp.",
-    "After payment is confirmed, the full platform opens for you right away: explanations, practices, exams, and a question bank. Usually the same day.",
+    "After payment is confirmed, the full platform opens for you right away: explanations, practices, exams, and a question bank.",
   ],
 } as const;
 
