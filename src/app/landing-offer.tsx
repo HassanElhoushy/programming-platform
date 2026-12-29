@@ -43,7 +43,7 @@ const BASIC_FEATURES: Feature[] = [
           href={YOUTUBE_CHANNEL}
           target="_blank"
           rel="noreferrer"
-          className="font-medium text-slate-900 underline-offset-4 hover:underline"
+          className="font-medium text-ink underline-offset-4 hover:underline"
         >
           قناة اليوتيوب
         </a>
@@ -96,12 +96,12 @@ function FeatureList({ items }: { items: Feature[] }) {
     <ul className="mt-6 flex flex-col gap-4">
       {items.map((item) => (
         <li key={item.title} className="flex items-start gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-900">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-page text-ink">
             <item.icon className="size-4" strokeWidth={1.5} />
           </span>
           <span className="min-w-0">
-            <span className="block text-sm font-semibold text-slate-900">{item.title}</span>
-            <span className="mt-0.5 block text-sm leading-relaxed text-slate-600">{item.body}</span>
+            <span className="block text-sm font-semibold text-ink">{item.title}</span>
+            <span className="mt-0.5 block text-sm leading-relaxed text-ink-2">{item.body}</span>
           </span>
         </li>
       ))}
@@ -112,8 +112,8 @@ function FeatureList({ items }: { items: Feature[] }) {
 export function OfferGrid() {
   return (
     <section id="packages" className="py-20">
-      <h2 className="text-3xl font-bold text-slate-900">الباقات</h2>
-      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-500 sm:text-base">
+      <h2 className="font-display text-3xl text-ink sm:text-4xl">الباقات</h2>
+      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-2 sm:text-base">
         الدرس الأول مفتوح بالكامل بعد التسجيل: فيديوه وملفاته وتدريبه وامتحانه وبنك أسئلته.
         الباقة الأساسية دفعة واحدة لحد آخر امتحان في السنة الدراسية، والمميزة اشتراك شهري
         بيضيف الحصة الأسبوعية والمتابعة على واتساب.
@@ -121,24 +121,24 @@ export function OfferGrid() {
 
       <div className="mt-10 grid grid-cols-1 items-start gap-4 md:grid-cols-2">
         <Reveal>
-          <article className="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm md:p-8">
-            <p className="text-sm font-medium text-slate-500">الباقة الأساسية</p>
+          <article className="card flex flex-col p-6 md:p-8">
+            <p className="text-sm font-medium text-ink-2">الباقة الأساسية</p>
             <p className="mt-3 flex flex-wrap items-baseline gap-x-2">
-              <span className="tnum text-4xl font-semibold tracking-tight text-slate-900">
+              <span className="tnum text-4xl font-semibold tracking-tight text-ink">
                 {BASIC_PRICE_EGP}
               </span>
-              <span className="text-base text-slate-600">جنيه</span>
+              <span className="text-base text-ink-2">جنيه</span>
             </p>
-            <p className="mt-1 text-sm leading-relaxed text-slate-600">
+            <p className="mt-1 text-sm leading-relaxed text-ink-2">
               دفعة واحدة، سارية لحد آخر امتحان في السنة الدراسية دي.
             </p>
-            <p className="mt-5 text-sm leading-relaxed text-slate-600">
+            <p className="mt-5 text-sm leading-relaxed text-ink-2">
               وصول كامل لمسارك، عربي أو لغات. الشرح والتدريب والامتحان من إعداد المدرّس،
               والنتيجة والتقدّم من حسابك.
             </p>
             <FeatureList items={BASIC_FEATURES} />
             <div className="pt-6">
-              <p className="text-sm leading-relaxed text-slate-600">
+              <p className="text-sm leading-relaxed text-ink-2">
                 الدرس الأول مفتوح بالكامل بعد التسجيل، قبل أي دفع.
               </p>
               <Link href="/signup" className="btn btn-primary mt-4 w-full">
@@ -149,16 +149,16 @@ export function OfferGrid() {
         </Reveal>
 
         <Reveal delay={70}>
-          <article className="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm md:p-8">
-            <p className="text-sm font-medium text-slate-500">الباقة المميزة</p>
-            <p className="mt-3 text-4xl font-semibold tracking-tight text-slate-900">شهرياً</p>
-            <p className="mt-1 text-sm leading-relaxed text-slate-600">
+          <article className="card flex flex-col p-6 md:p-8">
+            <p className="text-sm font-medium text-ink-2">الباقة المميزة</p>
+            <p className="mt-3 text-4xl font-semibold tracking-tight text-ink">شهرياً</p>
+            <p className="mt-1 text-sm leading-relaxed text-ink-2">
               كل محتوى الأساسية، وزيادة حصة لايف كل أسبوع ومتابعة شخصية على واتساب.
             </p>
             <FeatureList items={PREMIUM_FEATURES} />
             <div className="pt-6">
-              <div className="border-t border-slate-200 pt-5">
-                <p className="text-sm leading-relaxed text-slate-700">
+              <div className="border-t-[0.5px] border-line pt-5">
+                <p className="text-sm leading-relaxed text-ink-2">
                   الحجز مقفول حالياً، سجّل اهتمامك وهنبلغك أول ما يفتح
                 </p>
                 <a

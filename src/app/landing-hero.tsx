@@ -1,0 +1,111 @@
+import Image from "next/image";
+import Link from "next/link";
+
+import { LogoWordmark } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
+import type { LandingFact } from "@/lib/landing-stats";
+
+const COPY = {
+  ar: {
+    tag: "الصف الثاني الثانوي · البكالوريا المصرية",
+    title: "البرمجة والذكاء الاصطناعي",
+    withName: "مع حسن الحوشي",
+    body: "شرح وتدريب وامتحان، للمسارين العربي واللغات.",
+    start: "ابدأ بالدرس المجاني",
+    account: "عندي حساب",
+    login: "تسجيل الدخول",
+    signup: "حساب جديد",
+    photoAlt: "حسن الحوشي",
+  },
+  en: {
+    tag: "2nd Secondary · Egyptian Baccalaureate",
+    title: "Programming & AI",
+    withName: "with Hassan Elhoushy",
+    body: "Explanation, practice, and exams for the Arabic and Languages tracks.",
+    start: "Start with the free lesson",
+    account: "I have an account",
+    login: "Log in",
+    signup: "New account",
+    photoAlt: "Hassan Elhoushy",
+  },
+} as const;
+
+export function LandingHero({
+  facts,
+  locale = "ar",
+}: {
+  facts: LandingFact[];
+  locale?: "ar" | "en";
+}) {
+  const copy = COPY[locale];
+
+  return (
+    <section className="relative overflow-x-clip bg-page">
+      <header className="relative z-20 mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
+        <LogoWordmark locale={locale} />
+        <div className="flex items-center gap-2">
+          <ThemeToggle locale={locale} />
+          <Link href="/login" className="btn btn-secondary hidden text-sm sm:inline-flex">
+            {copy.login}
+          </Link>
+          <Link href="/signup" className="btn btn-primary text-sm">
+            {copy.signup}
+          </Link>
+        </div>
+      </header>
+
+      <div className="relative mx-auto grid w-full max-w-6xl items-end gap-6 px-4 pb-8 pt-2 sm:px-6 lg:grid-cols-2 lg:gap-8 lg:pb-0 lg:pt-6">
+        <div className="relative z-10 order-1 pb-2 lg:order-1 lg:pb-16">
+          <p className="text-sm font-semibold text-ink-2 sm:text-base">{copy.tag}</p>
+          <h1 className="font-display mt-3 text-[2.35rem] leading-[1.12] text-ink sm:text-5xl lg:text-6xl">
+            {copy.title}
+          </h1>
+          <p className="font-display mt-2 text-[2rem] leading-[1.15] text-brand sm:text-4xl lg:text-5xl">
+            {copy.withName}
+          </p>
+          <p className="mt-4 max-w-xl text-pretty text-base leading-relaxed text-ink-2 sm:text-lg">
+            {copy.body}
+          </p>
+          <div className="mt-6 flex flex-wrap gap-2">
+            <Link href="/signup" className="btn btn-primary px-5 py-2.5 text-base">
+              {copy.start}
+            </Link>
+            <Link href="/login" className="btn btn-secondary px-5 py-2.5 text-base">
+              {copy.account}
+            </Link>
+          </div>
+
+          <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
+            {facts.map((fact) => (
+              <div key={fact.label}>
+                <dd className="tnum text-2xl font-semibold text-ink sm:text-3xl">{fact.value}</dd>
+                <dt className="mt-1 text-xs text-ink-2 sm:text-sm">{fact.label}</dt>
+              </div>
+            ))}
+          </dl>
+        </div>
+
+        <div className="relative order-2 mx-auto h-[280px] w-full max-w-[340px] sm:h-[340px] sm:max-w-[400px] lg:order-2 lg:h-[560px] lg:max-w-none">
+          <div
+            aria-hidden
+            className="absolute bottom-0 left-1/2 h-[92%] w-[78%] -translate-x-1/2 rounded-t-full bg-brand"
+          />
+          <Image
+            src="/brand/hassan-cutout.webp"
+            alt={copy.photoAlt}
+            width={900}
+            height={1338}
+            priority
+            sizes="(min-width: 1024px) 420px, (min-width: 640px) 320px, 260px"
+            className="absolute bottom-0 left-1/2 z-[2] h-[96%] w-auto max-w-none -translate-x-1/2 object-contain object-bottom"
+          />
+          <span className="hero-chip start-[4%] top-[18%] -rotate-6 max-sm:text-sm">{`{ }`}</span>
+          <span className="hero-chip end-[2%] top-[34%] rotate-6 max-sm:text-sm">&lt;/&gt;</span>
+          <span className="hero-chip end-[8%] bottom-[18%] -rotate-3 text-brand max-sm:text-sm">
+            if
+          </span>
+        </div>
+      </div>
+    </section>
+  );
+}

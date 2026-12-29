@@ -126,7 +126,7 @@ export function EssayInput({
                 width={800}
                 height={600}
                 unoptimized
-                className="h-auto w-full max-w-sm object-contain"
+                className="h-auto w-full max-w-sm bg-surface object-contain"
               />
             </a>
             <div className="flex items-center gap-2">

@@ -29,6 +29,7 @@ export default async function StudentLayout({ children }: LayoutProps<"/">) {
         wordmarkTitle={locale === "en" ? brand.en.full : brand.ar.full}
         signOutLabel={locale === "en" ? "Sign out" : "تسجيل الخروج"}
         navLabel={locale === "en" ? "Main" : "التنقل الرئيسي"}
+        locale={locale}
       >
         {children}
       </AppShell>

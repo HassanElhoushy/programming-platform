@@ -21,6 +21,7 @@ export default async function ResetPasswordPage() {
       <AuthShell
         title="كلمة سر جديدة"
         quietTitle
+        locale={en ? "en" : "ar"}
         subtitle={user ? "اكتب كلمة السر الجديدة مرتين" : undefined}
         footer={
           <Link href="/login" className="font-medium text-accent underline-offset-4 hover:underline">

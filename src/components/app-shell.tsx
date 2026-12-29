@@ -5,16 +5,17 @@ import { LogOut } from "lucide-react";
 import { signOutAction } from "@/app/actions/auth";
 import { LogoWordmark } from "@/components/logo";
 import { Nav, type NavItem } from "@/components/nav";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { brand } from "@/lib/brand";
 
 export function AppShell({
   items,
   userName,
   homeHref,
-  wordmark = brand.ar.short,
   wordmarkTitle = brand.ar.full,
   signOutLabel = "تسجيل الخروج",
   navLabel = "التنقل الرئيسي",
+  locale = "ar",
   children,
 }: {
   items: NavItem[];
@@ -24,6 +25,7 @@ export function AppShell({
   wordmarkTitle?: string;
   signOutLabel?: string;
   navLabel?: string;
+  locale?: "ar" | "en";
   children: ReactNode;
 }) {
   return (
@@ -32,13 +34,14 @@ export function AppShell({
         <div className="mx-auto w-full max-w-5xl px-4">
           <div className="flex h-14 items-center justify-between gap-4">
             <Link href={homeHref} className="shrink-0" title={wordmarkTitle}>
-              <LogoWordmark label={wordmark} />
+              <LogoWordmark locale={locale} />
             </Link>
 
             <div className="flex items-center gap-1">
               <span className="hidden max-w-40 truncate text-sm text-ink-2 sm:block">
                 {userName}
               </span>
+              <ThemeToggle locale={locale} />
               <form action={signOutAction}>
                 <button
                   type="submit"

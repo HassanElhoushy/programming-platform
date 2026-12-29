@@ -1,52 +1,53 @@
 import { brand } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
+type Locale = "ar" | "en";
+
+function logoSrc(locale: Locale, tone: "light" | "dark") {
+  const lang = locale === "en" ? "en" : "ar";
+  return `/brand/logo-${lang}-${tone}.svg`;
+}
+
 /**
- * مربع بزوايا 6px بداخله الرمز `</>`.
- * `invert` لشريط صفحة الزائر الغامق فقط. الافتراضي `ink` حتى لا تتغير الشاشات القائمة.
+ * شعار الحوشي. العربي للمسار العربي، والإنجليزي لمسار اللغات.
+ * النسختان الفاتحة والداكنة موجودتان معاً، والوضع هو اللي يختار الظاهرة.
  */
 export function Logo({
   className,
-  tone = "ink",
+  locale = "ar",
 }: {
   className?: string;
+  locale?: Locale;
   tone?: "ink" | "invert";
 }) {
+  const label = locale === "en" ? brand.en.short : brand.ar.short;
   return (
-    <span
-      aria-hidden
-      className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-[6px]",
-        "size-7 text-[11px] font-medium tracking-tight text-white",
-        tone === "invert" ? "bg-white/10" : "bg-accent",
-        className,
-      )}
-    >
-      &lt;/&gt;
+    <span className={cn("inline-flex shrink-0 items-center", className)}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={logoSrc(locale, "light")}
+        alt=""
+        className="h-8 w-auto dark:hidden"
+      />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={logoSrc(locale, "dark")}
+        alt=""
+        className="hidden h-8 w-auto dark:block"
+      />
+      <span className="sr-only">{label}</span>
     </span>
   );
 }
 
 export function LogoWordmark({
   className,
-  label = brand.ar.short,
-  tone = "ink",
+  locale = "ar",
 }: {
   className?: string;
   label?: string;
   tone?: "ink" | "invert";
+  locale?: Locale;
 }) {
-  return (
-    <span className={cn("inline-flex items-center gap-2", className)}>
-      <Logo tone={tone} />
-      <span
-        className={cn(
-          "text-[15px] font-semibold",
-          tone === "invert" ? "text-band-ink" : "text-ink",
-        )}
-      >
-        {label}
-      </span>
-    </span>
-  );
+  return <Logo className={className} locale={locale} />;
 }

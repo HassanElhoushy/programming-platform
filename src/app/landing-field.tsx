@@ -28,6 +28,7 @@ export function LandingField({ tone }: { tone: "dark" | "light" }) {
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const font = `400 13px ${getComputedStyle(document.body).fontFamily}`;
+    const readTone = () => document.documentElement.classList.contains("dark");
 
     let cells: Cell[] = [];
     let width = 0;
@@ -95,7 +96,7 @@ export function LandingField({ tone }: { tone: "dark" | "light" }) {
       for (const cell of cells) {
         if (cell.y < top || cell.y > bottom) continue;
         if (tone === "light" && cell.y < band) continue;
-        const dark = tone === "dark";
+        const dark = readTone();
         const dx = cell.x - spot.x;
         const dy = cell.y - spot.y;
         const dist = Math.hypot(dx, dy) || 1;
@@ -110,16 +111,16 @@ export function LandingField({ tone }: { tone: "dark" | "light" }) {
         const y = cell.y + (dy / dist) * push + drift;
 
         ctx.fillStyle = dark
-          ? `rgba(174, 188, 203, ${alpha})`
+          ? `rgba(169, 173, 182, ${alpha})`
           : near > 0.25
-            ? `rgba(43, 66, 87, ${alpha})`
-            : `rgba(154, 152, 141, ${alpha})`;
+            ? `rgba(20, 22, 26, ${alpha})`
+            : `rgba(106, 105, 98, ${alpha})`;
         ctx.fillText(cell.glyph, x, y);
 
         if (near > 0.28) {
           ctx.strokeStyle = dark
-            ? `rgba(174, 188, 203, ${near * 0.4})`
-            : `rgba(43, 66, 87, ${near * 0.14})`;
+            ? `rgba(169, 173, 182, ${near * 0.4})`
+            : `rgba(20, 22, 26, ${near * 0.14})`;
           ctx.lineWidth = 0.5;
           ctx.beginPath();
           ctx.moveTo(spot.x, spot.y);
@@ -167,6 +168,11 @@ export function LandingField({ tone }: { tone: "dark" | "light" }) {
     };
     document.addEventListener("visibilitychange", onVis);
 
+    const themeObserver = new MutationObserver(() => {
+      if (reduce) draw(0);
+    });
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+
     if (reduce) draw(0);
     else raf = requestAnimationFrame(frame);
 
@@ -177,6 +183,7 @@ export function LandingField({ tone }: { tone: "dark" | "light" }) {
       window.removeEventListener("pointermove", onPointer);
       document.documentElement.removeEventListener("pointerleave", onLeave);
       document.removeEventListener("visibilitychange", onVis);
+      themeObserver.disconnect();
     };
   }, [tone]);
 

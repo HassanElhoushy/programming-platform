@@ -238,7 +238,7 @@ export function GradingForm({
                       width={1200}
                       height={900}
                       unoptimized
-                      className="h-auto w-full object-contain"
+                      className="h-auto w-full bg-surface object-contain"
                     />
                   </a>
                 ) : null}

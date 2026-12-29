@@ -2,40 +2,47 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 
 import { Logo } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { brand } from "@/lib/brand";
-
-const BRAND = brand.ar.short;
 
 export function AuthShell({
   title,
   subtitle,
   quietTitle = false,
+  locale = "ar",
   children,
   footer,
 }: {
   title: string;
   subtitle?: string;
   quietTitle?: boolean;
+  locale?: "ar" | "en";
   children: ReactNode;
   footer?: ReactNode;
 }) {
+  const brandName = locale === "en" ? brand.en.short : brand.ar.short;
+  const homeLabel = locale === "en" ? "Home" : "الصفحة الرئيسية";
+
   return (
     <main className="relative z-10 flex min-h-dvh items-center justify-center px-4 py-10">
+      <div className="absolute end-4 top-4 z-20">
+        <ThemeToggle locale={locale} />
+      </div>
       <div className="w-full max-w-sm">
         <div className="mb-7 flex flex-col items-center gap-3 text-center">
           <Link
             href="/"
             className="flex flex-col items-center gap-3 text-ink"
-            aria-label="الصفحة الرئيسية"
+            aria-label={homeLabel}
           >
-            <Logo className="size-9 text-[13px]" />
-            {title === BRAND ? (
-              <h1 className="text-lg font-semibold">{title}</h1>
+            <Logo locale={locale} className="[&_img]:h-10" />
+            {title === brandName || title === brand.ar.short ? (
+              <h1 className="sr-only">{title}</h1>
             ) : (
-              <span className="text-lg font-semibold">{BRAND}</span>
+              <span className="sr-only">{brandName}</span>
             )}
           </Link>
-          {title === BRAND ? (
+          {title === brandName || title === brand.ar.short ? (
             subtitle ? <p className="text-sm text-ink-2">{subtitle}</p> : null
           ) : (
             <div>
