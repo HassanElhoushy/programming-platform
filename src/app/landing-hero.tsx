@@ -10,7 +10,8 @@ const COPY = {
     tag: "الصف الثاني الثانوي · البكالوريا المصرية",
     title: "البرمجة والذكاء الاصطناعي",
     withName: "مع حسن الحوشي",
-    lead: "افهم الدرس، حِلّ عليه، وادخل الامتحان وإنت جاهز.",
+    leadStart: "افهم الدرس، حِلّ عليه، وادخل الامتحان",
+    leadEnd: "وإنت جاهز.",
     tracks: "للمسارين العربي واللغات",
     start: "ابدأ بالدرس المجاني",
     account: "عندي حساب",
@@ -22,7 +23,8 @@ const COPY = {
     tag: "2nd Secondary · Egyptian Baccalaureate",
     title: "Programming & AI",
     withName: "with Hassan Elhoushy",
-    lead: "Understand the lesson, practice it, and walk into the exam ready.",
+    leadStart: "Understand the lesson, practice it, and walk into the exam",
+    leadEnd: "ready.",
     tracks: "For the Arabic and Languages tracks",
     start: "Start with the free lesson",
     account: "I have an account",
@@ -66,10 +68,13 @@ export function LandingHero({
             <p className="font-display mt-2 text-[2.05rem] leading-[1.15] text-brand sm:text-[2.6rem] lg:text-[3.25rem]">
               {copy.withName}
             </p>
-            <p className="mt-5 max-w-xl text-pretty text-xl font-semibold leading-snug text-ink sm:text-2xl lg:text-[1.7rem]">
-              {copy.lead}
+            <p className="mt-5 max-w-xl text-xl font-semibold leading-snug text-ink sm:text-2xl lg:text-[1.7rem]">
+              <span className="block text-pretty">{copy.leadStart}</span>
+              <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span>{copy.leadEnd}</span>
+                <span className="text-sm font-medium leading-snug text-ink-2 sm:text-base">{copy.tracks}</span>
+              </span>
             </p>
-            <p className="mt-2 text-sm text-ink-2 sm:text-base">{copy.tracks}</p>
             <div className="mt-6 flex flex-wrap gap-2">
               <Link href="/signup" className="btn btn-primary px-5 py-2.5 text-base">
                 {copy.start}
