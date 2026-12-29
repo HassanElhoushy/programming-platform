@@ -225,7 +225,7 @@ function Toggle({
       <span
         className={
           on
-            ? "flex size-4 shrink-0 items-center justify-center rounded-[4px] border-[0.5px] border-accent bg-accent text-white"
+            ? "flex size-4 shrink-0 items-center justify-center rounded-[4px] border-[0.5px] border-accent bg-accent text-on-accent"
             : "flex size-4 shrink-0 items-center justify-center rounded-[4px] border-[0.5px] border-line-strong"
         }
       >

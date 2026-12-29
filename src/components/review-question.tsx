@@ -455,7 +455,7 @@ function EssayReview({
               width={1000}
               height={750}
               unoptimized
-              className="h-auto w-full object-contain"
+              className="h-auto w-full bg-surface object-contain"
             />
           </a>
           <p className="mt-1 text-xs text-ink-3">{en ? "Open the photo to enlarge it" : "اضغط على الصورة لتكبيرها"}</p>

@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import { LandingField } from "@/app/landing-field";
 import { AuthShell } from "@/components/auth-shell";
 import { FormError } from "@/components/ui/primitives";
 import { getAuthUser, getSessionUser } from "@/lib/auth";
@@ -16,11 +15,11 @@ export default async function ResetPasswordPage() {
   const en = session?.profile.track === "en";
 
   return (
-    <div className="relative min-h-dvh" lang={en ? "en" : "ar"} dir={en ? "ltr" : "rtl"}>
-      <LandingField tone="light" />
+    <div className="relative min-h-dvh bg-page" lang={en ? "en" : "ar"} dir={en ? "ltr" : "rtl"}>
       <AuthShell
         title="كلمة سر جديدة"
         quietTitle
+        locale={en ? "en" : "ar"}
         subtitle={user ? "اكتب كلمة السر الجديدة مرتين" : undefined}
         footer={
           <Link href="/login" className="font-medium text-accent underline-offset-4 hover:underline">

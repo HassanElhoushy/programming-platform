@@ -1,10 +1,8 @@
 import Link from "next/link";
 import { ChevronLeft, HardDrive } from "lucide-react";
 
-import { MotionSwitch } from "@/components/motion-switch";
 import { RetakeLimitCard } from "@/components/retake-limit-card";
 import { PageHeader } from "@/components/ui/primitives";
-import { motionBackgroundEnabled } from "@/lib/motion-background";
 import { formatFileSize } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -19,10 +17,9 @@ export const dynamic = "force-dynamic";
 export default async function AdminHomePage() {
   const supabase = await createClient();
 
-  const [usage, motion, pendingRes, ungradedRes, openExamsRes, activeRes, aiRes] =
+  const [usage, pendingRes, ungradedRes, openExamsRes, activeRes, aiRes] =
     await Promise.all([
       readStorageUsage(),
-      motionBackgroundEnabled(),
       supabase
         .from("profiles")
         .select("id", { count: "exact", head: true })
@@ -90,7 +87,6 @@ export default async function AdminHomePage() {
 
   return (
     <>
-      <MotionSwitch enabled={motion} />
       <RetakeLimitCard />
       <PageHeader title="نظرة عامة" subtitle="اللي محتاج منك دلوقتي" />
 

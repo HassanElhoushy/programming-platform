@@ -305,7 +305,7 @@ export function StartSteps({ steps }: { steps: string[] }) {
                 className="absolute top-11 bottom-[-2.5rem] start-[21.75px] w-[0.5px] bg-line"
               />
             ) : null}
-            <span className="tnum relative z-10 flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-base font-semibold text-white">
+            <span className="tnum relative z-10 flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-base font-semibold text-on-accent">
               {i + 1}
             </span>
             <p className="pt-2 text-lg leading-relaxed text-ink sm:text-xl">{step}</p>

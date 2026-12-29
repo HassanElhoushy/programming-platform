@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import { LandingField } from "@/app/landing-field";
 import { AuthShell } from "@/components/auth-shell";
 
 import { SignupForm } from "./signup-form";
@@ -9,8 +8,7 @@ export const metadata = { title: "انشئ حساب جديد" };
 
 export default function SignupPage() {
   return (
-    <div className="relative min-h-dvh">
-      <LandingField tone="light" />
+    <div className="relative min-h-dvh bg-page">
       <AuthShell
         title="انشئ حساب جديد"
         quietTitle

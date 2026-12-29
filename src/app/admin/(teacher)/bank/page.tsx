@@ -175,7 +175,44 @@ export default async function AdminBankPage() {
               صح ورجعوا غلطوا فيها، وعلاجها تمرير سريع مش إعادة شرح.
             </p>
 
-            <div className="overflow-x-auto">
+            <ul className="flex flex-col gap-3 sm:hidden">
+              {insights.by_lesson.map((row) => (
+                <li
+                  key={`${row.chapter_position}-${row.lesson_position}`}
+                  className="card px-4 py-3"
+                >
+                  <p className="text-ink">{row.lesson_title}</p>
+                  <p className="text-xs text-ink-3">
+                    {lessonPath(
+                      row.chapter_position,
+                      row.lesson_position,
+                      row.lesson_kind,
+                      row.chapter_kind,
+                    )}
+                  </p>
+                  <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+                    <div>
+                      <dt className="text-xs text-ink-3">طلبة غلطوا</dt>
+                      <dd className="tnum text-ink">{row.students_wrong}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-ink-3">غلط</dt>
+                      <dd className="tnum text-ink-2">{row.wrong}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-ink-3">نسيوه</dt>
+                      <dd className="tnum text-ink-2">{row.forgot}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-ink-3">صح</dt>
+                      <dd className="tnum text-ink-2">{row.correct}</dd>
+                    </div>
+                  </dl>
+                </li>
+              ))}
+            </ul>
+
+            <div className="hidden overflow-x-auto sm:block">
               <table className="w-full min-w-[30rem] text-sm">
                 <thead>
                   <tr className="text-xs text-ink-3">
@@ -188,11 +225,8 @@ export default async function AdminBankPage() {
                 </thead>
                 <tbody>
                   {insights.by_lesson.map((row) => (
-                    <tr
-                      key={`${row.chapter_position}-${row.lesson_position}`}
-                      className="divider"
-                    >
-                      <td className="py-2 pe-3">
+                    <tr key={`${row.chapter_position}-${row.lesson_position}`}>
+                      <td className="border-t-[0.5px] border-line py-2 pe-3">
                         <p className="text-ink">{row.lesson_title}</p>
                         <p className="text-xs text-ink-3">
                           {lessonPath(
@@ -203,10 +237,18 @@ export default async function AdminBankPage() {
                           )}
                         </p>
                       </td>
-                      <td className="tnum py-2 pe-3 text-ink">{row.students_wrong}</td>
-                      <td className="tnum py-2 pe-3 text-ink-2">{row.wrong}</td>
-                      <td className="tnum py-2 pe-3 text-ink-2">{row.forgot}</td>
-                      <td className="tnum py-2 text-ink-2">{row.correct}</td>
+                      <td className="tnum border-t-[0.5px] border-line py-2 pe-3 text-ink">
+                        {row.students_wrong}
+                      </td>
+                      <td className="tnum border-t-[0.5px] border-line py-2 pe-3 text-ink-2">
+                        {row.wrong}
+                      </td>
+                      <td className="tnum border-t-[0.5px] border-line py-2 pe-3 text-ink-2">
+                        {row.forgot}
+                      </td>
+                      <td className="tnum border-t-[0.5px] border-line py-2 text-ink-2">
+                        {row.correct}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

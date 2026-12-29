@@ -92,7 +92,7 @@ export default async function PendingPage() {
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-center font-medium text-white hover:bg-slate-800"
+              className="btn btn-primary w-full py-3"
             >
               <svg viewBox="0 0 24 24" aria-hidden className="size-5">
                 <path
@@ -105,7 +105,7 @@ export default async function PendingPage() {
             <form action={signOutAction} className="w-full">
               <button
                 type="submit"
-                className="mt-3 w-full rounded-xl border border-slate-200 py-3 font-medium text-slate-600 hover:bg-slate-50"
+                className="btn btn-secondary mt-3 w-full py-3"
               >
                 تسجيل الخروج
               </button>
