@@ -33,17 +33,19 @@ export function AppShell({
     <div className="relative z-10 flex min-h-dvh flex-col">
       <StickyHeader>
         <div className="mx-auto w-full max-w-5xl px-4">
-          <div className="flex h-14 items-center justify-between gap-4">
-            <Link href={homeHref} className="shrink-0" title={wordmarkTitle}>
-              <LogoWordmark locale={locale} />
-            </Link>
+          <div className="flex h-14 items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <Link href={homeHref} className="shrink-0" title={wordmarkTitle}>
+                <LogoWordmark locale={locale} />
+              </Link>
+              <ThemeToggle locale={locale} className="shrink-0" />
+            </div>
 
-            <div className="flex items-center gap-1">
-              <span className="hidden max-w-40 truncate text-sm text-ink-2 sm:block">
+            <div className="flex min-w-0 items-center gap-1">
+              <span className="max-w-24 truncate text-sm text-ink-2 sm:max-w-40">
                 {userName}
               </span>
-              <ThemeToggle locale={locale} />
-              <form action={signOutAction}>
+              <form action={signOutAction} className="shrink-0">
                 <button
                   type="submit"
                   className="btn btn-ghost px-2"
